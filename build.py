@@ -8,7 +8,10 @@ from datetime import date
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-import demo
+if __package__:
+    from . import demo
+else:
+    import demo
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = {
@@ -110,6 +113,11 @@ def check(data):
 
 def render(data):
     check(data)
+    return template(data)
+
+
+def template(data=None):
+    """Fill the template with an offline payload or an empty slot for HTTP."""
     ui = ROOT / "ui"
     page = (ui / "ui.html").read_text(encoding="utf-8")
     assets = {k: (ui / v).read_text(encoding="utf-8") for k, v in ASSETS.items()}

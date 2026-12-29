@@ -7,7 +7,12 @@ from contextlib import closing
 from datetime import date
 from pathlib import Path
 
-import demo
+if __package__:
+    from . import demo
+    from .build import check
+else:
+    import demo
+    from build import check
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 
@@ -49,10 +54,10 @@ def _insert(db, data):
                   "via", "rvia", "block", "rblock"}
         db.execute("INSERT INTO routes VALUES (?,?,?,?,?,?,?,?,?,?)", (
             i, pair, route["base"], route["dest"], route["scope"], route["country"],
-            route["ac"], route["wide"], route["status"], _json(_extra(route, fields))))
+            route["ac"], int(route["wide"]), route["status"], _json(_extra(route, fields))))
         op = data["operations"][pair]
         db.execute("INSERT INTO operations VALUES (?,?,?,?,?,?,?)", (
-            i, op["ground"], op["turn_min"], op["margin"], op["nonbase"], _json(op["rotations"]),
+            i, op["ground"], op["turn_min"], op["margin"], int(op["nonbase"]), _json(op["rotations"]),
             _json(_extra(op, {"ground", "turn_min", "margin", "nonbase", "rotations"}))))
         outbound, inbound = pair.split("/")
         for back, flight in enumerate((outbound, data["carrier"] + inbound)):
@@ -76,7 +81,6 @@ def _insert(db, data):
 
 def create_database(path, data):
     """Create a new file exclusively. Never replace an existing timetable."""
-    from build import check
     check(data)
     # An absolute filename keeps SQLite from treating ":memory:" as a special database.
     target = Path(path).absolute()
@@ -99,14 +103,24 @@ def _object(raw):
 
 
 def _read(db):
-    from build import check
     db.row_factory = sqlite3.Row
     if db.execute("PRAGMA user_version").fetchone()[0] != 1:
         raise ValueError("Expected Flight Schedule Explorer schema v1 (see schema.sql)")
     bad_key = db.execute("PRAGMA foreign_key_check").fetchone()
     if bad_key:
         raise ValueError(f"Broken reference in {bad_key[0]} to {bad_key[2]}")
-    season = db.execute("SELECT * FROM season WHERE id=1").fetchone()
+    return read_tables(db)
+
+
+def _records(cursor):
+    names = [item[0] for item in cursor.description]
+    for values in cursor:
+        yield dict(zip(names, values, strict=True))
+
+
+def read_tables(db):
+    """Decode the same relational model from a transaction on any supported engine."""
+    season = next(_records(db.execute("SELECT * FROM season WHERE id=1")), None)
     if season is None:
         raise ValueError("Missing season row")
     data = _object(season["extra_json"])
@@ -123,7 +137,7 @@ def _read(db):
     geo.setdefault("sites", {})
     geo["coordinates"] = {}
     en = data.get("en", {})
-    for row in db.execute("SELECT * FROM airports ORDER BY code"):
+    for row in _records(db.execute("SELECT * FROM airports ORDER BY code")):
         code = row["code"]
         data["airports"][code] = row["label"]
         geo["coordinates"][code] = [row["longitude"], row["latitude"]]
@@ -133,7 +147,7 @@ def _read(db):
         for key, field in (("airports", "label_en"), ("names", "name_en")):
             if row[field] is not None:
                 en.setdefault(key, {})[code] = row[field]
-    for label, english in db.execute("SELECT label, label_en FROM country_names"):
+    for label, english in db.execute("SELECT label, label_en FROM country_names ORDER BY label"):
         en.setdefault("countries", {})[label] = english
     if en:
         data["en"] = en
@@ -145,13 +159,13 @@ def _read(db):
         cal["highAirports"] = high
 
     routes = {}
-    for r in db.execute("SELECT * FROM routes ORDER BY route_id"):
+    for r in _records(db.execute("SELECT * FROM routes ORDER BY route_id")):
         routes[r["route_id"]] = len(data["routes"])
         route = _object(r["extra_json"])
         route.update(num=r["pair"], base=r["base"], dest=r["dest"], scope=r["scope"],
                      country=r["country"], ac=r["aircraft"], wide=bool(r["wide"]), status=r["status"])
         data["routes"].append(route)
-    for r in db.execute("SELECT * FROM operations"):
+    for r in _records(db.execute("SELECT * FROM operations ORDER BY route_id")):
         route = data["routes"][routes[r["route_id"]]]
         op = _object(r["extra_json"])
         op.update(ground=r["ground"], turn_min=r["turn_min"], margin=r["margin"],
@@ -225,7 +239,7 @@ def load_data(path):
         db.execute("BEGIN")
         try:
             return _read(db)
-        except IndexError as exc:
+        except (IndexError, KeyError) as exc:
             raise ValueError("Missing required SQLite column. Check the table definitions in schema.sql.") from exc
 
 

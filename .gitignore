@@ -30,3 +30,12 @@
 !/tests/language.cjs
 !/ui/language.js
 !/ui/language.css
+!/requirements-live.txt
+!/schema.mysql.sql
+!/schema.postgresql.sql
+!/remote_db.py
+!/live.py
+!/schedule_feed.py
+!/ui/live.js
+!/tests/live.cjs
+!/tests/test_live.py

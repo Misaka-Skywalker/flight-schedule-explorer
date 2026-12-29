@@ -294,7 +294,7 @@ function mapPainter(geo,station,choose){
   tip.hidden=!o;
   if(!o)return;
   tip.innerHTML=o.code?'<b>'+esc(station(o.code))+' · '+o.code+'</b><small>'+mapCount(o.n,'条航线','route')+'</small>':
-    '<b>'+esc(station(o.legs[0].from))+(o.legs.some(l=>l.from!==o.legs[0].from)?' ↔ ':' → ')+esc(station(o.legs[0].to))+'</b><small>'+mapCount(o.legs.length,'个班号','flight number')+' · '+tr('点击查看此段','View leg')+'</small>';
+    '<b>'+esc(station(o.legs[0].from))+(o.legs.some(l=>l.from!==o.legs[0].from)?' ↔ ':' → ')+esc(station(o.legs[0].to))+'</b><small>'+mapCount(o.legs.length,'个班号','flight number')+' · '+tr('点击查看此段','Click to view leg')+'</small>';
   tip.style.left=clamp(px+12,6,w-tip.offsetWidth-6)+'px';
   tip.style.top=clamp(py-tip.offsetHeight-10,5,h-tip.offsetHeight-5)+'px';
  }
@@ -394,7 +394,7 @@ function createRouteMap({geo,calendar,state,station,citySearch,airportName,iso,s
   }else{
    title=tr('航线网络','Route network');
    sub=mapCount(graph.nodes.size,'个机场','airport',true)+' · '+mapCount(graph.routes.size,'条航线','route',true)+
-    tr('（往返合并）',' (both directions combined)');
+    tr('（往返合并）',' (two-way)');
   }
   heading.innerHTML=back+'<h3>'+title+'</h3><p>'+sub+'</p>'+buttons;
   lookup.hidden=!!(edge||route);
@@ -446,9 +446,9 @@ function createRouteMap({geo,calendar,state,station,citySearch,airportName,iso,s
    '<button data-map-key="'+id+'"><span class="mapDot '+(baseSet.has(code)?'base':'')+'"></span>'+
    '<span class="mapRoute">'+title+'</span><span class="mapMetric">'+
    (!count&&incoming?mapCount(incoming,'班到达','arrival',true):mapCount(count,'班出发','departure',true))+'</span>'+icon('next')+'</button>'
-  ).join('')+(items.length>shown?'<button class="mapMore">'+tr('展开更多（剩余 ','Show more (')+(items.length-shown)+tr(' 项）',' left)')+'</button>':'')||
+  ).join('')+(items.length>shown?'<button class="mapMore">'+tr('展开更多（剩余 ','Show more (')+(items.length-shown)+tr(' 项）',' remaining)')+'</button>':'')||
     '<p>'+tr('未找到匹配的'+(airport?'航线':'机场')+'，请核对名称或机场代码，或清空搜索查看全部。',
-     'No matching '+(airport?'routes':'airports')+'. Check the name or code, or clear your search to see all results.')+'</p>';
+     'No matching '+(airport?'routes':'airports')+'. Check the name or code, or clear the search.')+'</p>';
  }
  function display(keyboard=false){
   visibleRoutes=airport?graph.nodes.get(airport).links:graph.routes;

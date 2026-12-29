@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-Explore a timetable, trace each aircraft’s flights on a route map, pick a flight at random or spend a day flying a simulated crew schedule. Python packages both the English and Chinese interfaces into one offline HTML file.
+Explore a timetable, trace each aircraft’s flights on a route map, pick a flight at random or spend a day flying a simulated crew schedule. Package both languages into one offline HTML file or [connect to SQLite, MySQL or PostgreSQL](SQL.en.md) to follow schedule changes.
 
 ## Run the demo
 
@@ -50,6 +50,22 @@ python3 build.py --db demo.sqlite
 
 Use trusted data that you have permission to share. The builder checks some formats and references and embeds the entire timetable in the HTML. Review routes, aircraft registrations and other fields before sharing the file. The Git ignore rules exclude imports and generated pages by default.
 
+## Connect to a live database
+
+For timetables that change often, run the local server to pick up changes without rebuilding the HTML file. Try it with the SQLite demo above.
+
+```sh
+python3 live.py --db demo.sqlite
+```
+
+For MySQL or PostgreSQL, follow the [database guide](SQL.en.md) to install the driver, prepare the timetable and set `SCHEDULE_DATABASE_URL` to the connection URL for a read-only account. Then start the server.
+
+```sh
+python3 live.py --server
+```
+
+Open the [local explorer](http://127.0.0.1:8765/?lang=en). Refresh to see the latest committed data. The visible tab checks for changes every 60 seconds by default. An idle search page updates automatically. When you’re viewing flight details, picking a flight or flying a crew schedule, you choose when to apply an update.
+
 ## Simulation limits
 
 **For flight simulation only.** Do not rely on these plans for real operations, dispatch or compliance decisions.
@@ -78,6 +94,7 @@ npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/browser.cjs
 node tests/language.cjs
+node tests/live.cjs
 ```
 
 ## License

@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-把航班时刻、逐日派机和航线图打包成一个可离线打开的 HTML 文件。适合模拟飞行玩家查班、选航线，或按同一架飞机的连续任务模拟一天的飞行。
+查航班时刻、逐日派机和航线图，或按同一架飞机的连续任务模拟一天的飞行。可以打包成单个离线 HTML 文件，也可以[直连 SQLite、MySQL 或 PostgreSQL](SQL.md)，让查询页随数据库更新。
 
 ## 运行演示
 
@@ -39,7 +39,7 @@ python3 build.py --data my-schedule.json -o dist/custom.html
 python3 -c 'import json, demo; print(json.dumps(demo.make_data(), ensure_ascii=False))' > my-schedule.json
 ```
 
-也可以按 [SQLite 使用说明](SQL.md) 生成示例数据库，再从数据库构建页面。
+也可以生成 SQLite 示例库，再从数据库构建离线页面。
 
 ```sh
 python3 schedule_db.py demo.sqlite
@@ -47,6 +47,22 @@ python3 build.py --db demo.sqlite
 ```
 
 仅导入可信且有权使用的数据。构建器检查部分格式和引用关系，数据会完整写入 HTML。分享文件前请核对其中的航线、机号和其他字段。提交规则默认排除导入文件和构建产物。
+
+## 直连数据库
+
+如果时刻表经常调整，启动本地服务后，无须反复构建 HTML。使用上面的 SQLite 示例库即可试用。
+
+```sh
+python3 live.py --db demo.sqlite
+```
+
+使用 MySQL 或 PostgreSQL 时，先按[数据库接入指南](SQL.md)安装驱动、准备数据，并将只读账户的连接地址设为环境变量 `SCHEDULE_DATABASE_URL`，再运行以下命令。
+
+```sh
+python3 live.py --server
+```
+
+打开 [本地查询页](http://127.0.0.1:8765/)。刷新页面即可读取最新已提交的数据。标签页可见时默认每 60 秒检查一次更新。查询页空闲时自动应用更新，查看详情、随机选飞或排班时由你决定何时应用。
 
 ## 排班边界
 
@@ -74,6 +90,7 @@ npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/browser.cjs
 node tests/language.cjs
+node tests/live.cjs
 ```
 
 ## 许可

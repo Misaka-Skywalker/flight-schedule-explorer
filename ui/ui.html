@@ -606,7 +606,7 @@ __LANG_STYLE__
    <div class="searchItem" id="queryBox">
     <label for="query" class="label"><i data-icon="plane"></i>{{航班号或机号|Flight or tail number}}</label>
     <div class="inputRow">
-     <input id="query" placeholder="{{班号、机号或关键词|Number or keyword}}" spellcheck="false">
+     <input id="query" placeholder="{{班号、机号或关键词|Flight, tail, or keyword}}" spellcheck="false">
      <button class="clearInput" type="button" aria-label="{{清除关键词|Clear keywords}}" data-clear="query" hidden><i data-icon="close"></i></button>
     </div>
    </div>
@@ -637,7 +637,7 @@ __LANG_STYLE__
    <option value="2">{{12–18 时|12:00–18:00}}</option><option value="3">{{18–24 时|18:00–24:00}}</option>
   </select><i data-icon="dropdown"></i></div>
   <div class="select"><select id="stops" aria-label="{{是否经停|Stops}}">
-   <option value="">{{直飞及经停|Any stops}}</option><option value="direct">{{仅直飞|Nonstop}}</option><option value="via">{{仅经停|With stops}}</option>
+   <option value="">{{直飞及经停|Nonstop & via}}</option><option value="direct">{{仅直飞|Nonstop only}}</option><option value="via">{{仅经停|With stops}}</option>
   </select><i data-icon="dropdown"></i></div>
   <div class="select" id="models"><select id="aircraft" aria-label="{{机型|Aircraft}}"></select><i data-icon="dropdown"></i></div>
   </div>
@@ -663,7 +663,7 @@ __LANG_STYLE__
   <div id="empty" class="empty" hidden>
    <i data-icon="search"></i>
    <h3>{{未找到符合条件的航班|No flights found}}</h3>
-   <p id="suggestion">{{请调整出发地、目的地、日期或筛选条件后重试。|Try a different airport, date or filter.}}</p>
+   <p id="suggestion">{{请调整出发地、目的地、日期或筛选条件后重试。|Try a different airport, date, or filter.}}</p>
    <button class="outline" id="clear">{{清除筛选|Clear filters}}</button>
   </div>
   <div class="pager" id="pager">
@@ -671,7 +671,7 @@ __LANG_STYLE__
    <nav class="pageButtons" id="pages" aria-label="{{查询结果翻页|Result pages}}"></nav>
   </div>
  </section>
- <footer>{{日期与班期以始发机场当地日历为准，起飞时段按当前所选时区筛选；跨日标记（+1、+2、−1）均相对始发机场当地起飞日计。|Dates and weekdays follow the departure airport’s local calendar. Time filters use the selected time zone. Day offsets (+1, +2, −1) are relative to the local departure date.}}</footer>
+ <footer>{{日期与班期以始发机场当地日历为准，起飞时段按当前所选时区筛选；跨日标记（+1、+2、−1）均相对始发机场当地起飞日计。|Dates and operating days follow the departure airport’s local calendar; time filters use the selected time zone. Day offsets (+1, +2, −1) are relative to local departure.}}</footer>
 </main>
 __SIM_PANEL__
 <dialog id="drawer" aria-labelledby="dialogTitle">
@@ -711,7 +711,7 @@ const matchesAssigned=(actual,requested)=>requested==='wide'?wideTypes.has(actua
 function operatingInfo(f,ac){
  return {...f.op,ac};
 }
-const scopeLabel=r=>r.internationalDomestic?tr('国际航班国内段','Domestic leg of international flight'):r.scope==='domestic'?tr('国内','Domestic'):tr('国际及地区','International');
+const scopeLabel=r=>r.internationalDomestic?tr('国际航班国内段','Domestic leg (intl. flight)'):r.scope==='domestic'?tr('国内','Domestic'):tr('国际及地区','International');
 const names={};
 const fmtTime=s=>esc(s).replace(/([+-]\d+)$/,'<sup>$1</sup>');
 // Both clocks share the same local departure date, including day offsets.
@@ -1053,6 +1053,11 @@ function boot(){
  $('language').lang=tr('en','zh-CN');
  if(english)document.title='Flight Schedule Explorer';
  const data=JSON.parse($('payload').textContent);
+ if(languageState?.epoch && languageState.epoch!==data.calendar.epoch){
+  // Relative day indices and drawn legs belong to the previous season.
+  if(languageState.state)languageState.state.date=null;
+  languageState.sim=null;
+ }
  const engine=indexFlights(data);
  const {flights,byFlight,station,place,pretty,dateLabel,iso,weekday,dayDate,indexOfDate,first,last,suggestions,actual,airportName,localDate,
   selected,available,stopInfo,clockSummary,csvContent,timesFor,sector,paired,rotationRows,flightNeighbor}=engine;
@@ -1136,7 +1141,7 @@ function boot(){
   if(!rows.length){
    const allScopes=state.scope!=='all'&&selected({...state,scope:'all'}).length;
    const more=state.date!=null&&selected({...state,date:null}).length;
-   $('suggestion').textContent=allScopes?tr('其他航线范围内有 ','')+allScopes+tr(' 个匹配班号，可切换至全网查看。',' matches in other networks. Show all routes to see them.'):more?tr('所选日期无执飞班次，其他日期有符合条件的航班。','Matching flights are available on other dates.'):tr('请调整出发地、目的地、日期或关键词后重试。','Try a different airport, date or keyword.');
+   $('suggestion').textContent=allScopes?tr('其他航线范围内有 ','')+allScopes+tr(' 个匹配班号，可切换至全网查看。',(allScopes===1?' match':' matches')+' in other networks. Switch to All to view.'):more?tr('所选日期无执飞班次，其他日期有符合条件的航班。','No flights on the selected date; matching flights operate on other dates.'):tr('请调整出发地、目的地、日期或关键词后重试。','Try a different airport, date, or keyword.');
    $('clear').textContent=allScopes?tr('切换到全网','Show all routes'):more?tr('查看其他日期','See other dates'):tr('清除筛选','Clear filters');
    $('clear').dataset.onlyDate=allScopes?'scope':more?'1':'';
   }
@@ -1170,7 +1175,7 @@ function boot(){
    return '<button data-dest="'+esc(value)+'" aria-pressed="'+!!pressed+'">'+esc(city?k:station(k))+' <b>'+(groups.get(k)||counts.get(k))+'</b></button>';
   });
   if(state.to)opts.push('<button data-dest="">'+tr('全部目的地','All destinations')+'</button>');
-  bar.innerHTML='<span>'+tr('目的地 · ','Departures · ')+countPeriod(state)+tr('出发班次','')+'</span>'+opts.join('');
+  bar.innerHTML='<span>'+tr('目的地 · ','Destinations · ')+countPeriod(state)+tr('出发班次','')+'</span>'+opts.join('');
   bar.hidden=false;
  }
  $('destinations').onclick=e=>{
@@ -1268,7 +1273,7 @@ function boot(){
    const total=code=>(metros[code]||[code]).reduce((n,k)=>n+(counts.get(k)||0),0);
    const typed=clean(inputValue(side));
    matches.sort((a,b)=>Number(clean(b.code)===typed)-Number(clean(a.code)===typed)||total(b.code)-total(a.code));
-   for(const m of matches)m.country=total(m.code)+(state.date!=null||state.weekday?tr(' 班',' flights'):tr(' 班/周',' per week'));
+   for(const m of matches){const n=total(m.code);m.country=n+(state.date!=null||state.weekday?tr(' 班',n===1?' flight':' flights'):tr(' 班/周',' / wk'));}
   }
   const list=$(side+'List');
   list.innerHTML=matches.map(({code,city,country},i)=>'<div id="'+side+i+'" role="option" aria-selected="false" data-code="'+esc(code)+'">'+
@@ -1462,7 +1467,7 @@ function boot(){
   }
   function legRow(side,leg){
    const current=side==='current',label=current?tr('本班','Current'):side==='prev'?tr('前序','Previous'):tr('后序','Next');
-   if(!leg)return '<div class="legRow edge noLeg"><span>'+label+'</span>'+tr('本航季无'+label+'航班','No other flight this season')+'</div>';
+   if(!leg)return '<div class="legRow edge noLeg"><span>'+label+'</span>'+tr('本航季无'+label+'航班',side==='prev'?'No previous flight this season':'No next flight this season')+'</div>';
    const {f,variant}=leg,t=timesFor(variant,state.zone);
    const isPair=!separatePair&&side===(r.back?'prev':'next')&&f.flight===r.other;
    const stationTime=(code,i)=>'<span class="legEnd"><span>'+esc(station(code))+' <small>'+esc(code)+'</small></span>'+
@@ -1497,9 +1502,9 @@ function boot(){
    r.dates.map(d=>'<option value="'+d+'"'+(d===calendarDay?' selected':'')+'>'+iso(d)+' '+dayPrefix+dayNames[weekday(d)]+'</option>').join('')+'</select></label>';
   const pairLink=separatePair?'<div class="pairLink"><button class="textBtn" id="reverse">'+icon('swap')+pairedLabel+' '+esc(r.other)+'</button>'+
    '<span>'+dateLabel(pair.day)+' · '+esc(pair.f.from)+' → '+esc(pair.f.to)+'</span>'+
-   (feeder?tr('中间执飞 ','Flies in between: ')+esc(data.routes[rotation.bridge[2]].num):tr('驻场调机','Positioning flight'))+'</div>':'';
-  const notes=[!dated?tr('标准周轮转仅列国际及地区航班，切换具体日期可查看单机实际派机。','Reference rotations show international and regional services. Pick a date for the assigned aircraft.'):'',
-   op.rest?tr('机组休息窗口 ','Crew rest window ')+minText(op.rest):'',
+   (feeder?tr('中间执飞 ','Operates in between: ')+esc(data.routes[rotation.bridge[2]].num):tr('驻场调机','Positioning flight'))+'</div>':'';
+  const notes=[!dated?tr('标准周轮转仅列国际及地区航班，切换具体日期可查看单机实际派机。','Reference rotations cover international and regional flights only. Choose a date to view daily aircraft assignments.'):'',
+   op.rest?tr('机组休息窗口 ','Crew rest window: ')+minText(op.rest):'',
   ].filter(Boolean);
   const ops='<section class="ops" aria-label="'+tr('航班接续','Aircraft rotation')+'"><div class="opmeta"><div class="slot"><strong>'+(dated?tr('单机轮转','Aircraft rotation'):tr('标准周轮转','Reference week'))+
    '</strong><span>'+esc(rotation.slot)+'</span></div><span class="stationBase">'+esc(station(r.base))+' '+esc(r.base)+(op.nonbase?tr(' · 站点',' · Station'):tr(' · 基地',' · Base'))+'</span></div>'+
@@ -1508,8 +1513,8 @@ function boot(){
    interval(neighbors.next,r.to)+legRow('next',neighbors.next)+'</div>'+pairLink+
    (notes.length?'<p class="footnote">'+esc(notes.join(' '))+'</p>':'')+
    '<details class="opInfo"><summary>'+tr('班期与运行说明','Schedule and operating notes')+'</summary><p>'+span(r)+tr('（始发站当地日期） · ',' (local dates) · ')+frequency(r)+
-   (dated&&r.group!=='TRANSFER'?tr(' · 去程始发日 ',' · Outbound date ')+iso(rotation.baseDate):'')+'</p><p>'+tr('航季机型 ','Scheduled aircraft ')+esc(model(f.ac))+tr('（',' (')+esc(f.ac)+tr('）',')')+'</p>'+
-   (r.old?'<p>'+tr('原航班号 ','Previous number ')+esc(r.old)+'</p>':'')+
+   (dated&&r.group!=='TRANSFER'?tr(' · 去程始发日 ',' · Outbound date: ')+iso(rotation.baseDate):'')+'</p><p>'+tr('航季机型 ','Scheduled aircraft: ')+esc(model(f.ac))+tr('（',' (')+esc(f.ac)+tr('）',')')+'</p>'+
+   (r.old?'<p>'+tr('原航班号 ','Previous flight: ')+esc(r.old)+'</p>':'')+
    '<p>'+tr('表定余量 = 过站时间 − 最低过站标准。','Buffer = scheduled turnaround − minimum turnaround.')+'</p></details></section>';
   const transfer=r.transfer;
   let connection='';
@@ -1520,8 +1525,8 @@ function boot(){
    const wall=(clock+1440)%1440;
    const delta=Number(stamp.slice(5)||0)+Math.floor(clock/1440);
    const bound=String(Math.floor(wall/60)).padStart(2,'0')+':'+String(wall%60).padStart(2,'0')+(delta>0?'+'+delta:delta||'');
-   connection='<h3>'+esc(place(transfer.hub))+tr(' 联运衔接',' connections')+'</h3><p>'+esc(transfer.partner)+tr(' · 转机预留 ',' · Connection time ')+minText(transfer.wait)+' · '+
-    (back?tr('衔接前序最晚到达 ','Latest inbound arrival '):tr('衔接后续最早起飞 ','Earliest onward departure '))+fmtTime(bound)+tr('（',' (')+zone+tr('）</p>',')</p>');
+   connection='<h3>'+esc(place(transfer.hub))+tr(' 联运衔接',' connections')+'</h3><p>'+esc(transfer.partner)+tr(' · 转机预留 ',' · Min connection ')+minText(transfer.wait)+' · '+
+    (back?tr('衔接前序最晚到达 ','Latest inbound arr '):tr('衔接后续最早起飞 ','Earliest onward dep '))+fmtTime(bound)+tr('（',' (')+zone+tr('）</p>',')</p>');
   }
   const changes=r.variants.filter(v=>v!==variant).map(v=>'<p><strong>'+zone+' '+esc(clockSummary(r,timesFor(v,state.zone)))+'</strong></p>'+
    (v[0].some((t,i)=>t!==v[2][i])?'<p>'+(state.zone==='bj'?tr('当地','Local'):tr('北京','Beijing'))+' '+esc(clockSummary(r,state.zone==='bj'?v[0]:v[2]))+'</p>':'')+
@@ -1537,7 +1542,7 @@ function boot(){
    (stops?'<h3>'+tr('经停时刻','Intermediate stops')+'</h3><ol>'+stops+'</ol>':'')+ops+
    (changes?'<details><summary>'+tr('其他日期的时刻','Times on other dates')+'</summary>'+changes+'</details>':'')+connection+
    '<div class="between actionRow"><p class="footnote">'+tr('跨日标记均相对各班始发站当地起飞日计。','Day offsets refer to each flight’s local departure date.')+'</p>'+
-   '<button class="outline" id="chooseDate">'+icon('calendar')+tr('查此航班日期','View dates')+'</button></div>';
+   '<button class="outline" id="chooseDate">'+icon('calendar')+tr('查此航班日期','Check dates')+'</button></div>';
   if(!$('drawer').open)$('drawer').showModal();
   $('drawer').scrollTop=0;
   function changeView(nextDay,nextWeek,planning,focus){
@@ -1604,13 +1609,16 @@ function boot(){
  refresh(true);
  const saveSim=initSimulator(engine,details,closePop);
  $('language').onclick=()=>switchLanguage(state,saveSim());
+ return {state,saveSim,epoch:data.calendar.epoch};
 }
-try{boot()}catch(error){
+function showError(error){
  document.documentElement.classList.remove('translating');
  $('error').hidden=false;
  document.querySelectorAll('.board,.filters,.search').forEach(el=>el.hidden=true);
  console.error(error);
 }
+if(window.startLiveSchedule)window.startLiveSchedule(boot,showError).catch(showError);
+else try{boot()}catch(error){showError(error)}
 </script>
 </body>
 </html>
