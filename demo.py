@@ -120,7 +120,14 @@ def make_data(today: date | None = None) -> dict:
              [117, 38], [114, 37]],
         ],
     }
+    labels = dict(zip(STATIONS, ("Cloud Bay", "Pine Harbor", "North Cape", "Southbridge",
+                                "Dawn Island", "Snowfield"), strict=True))
     return {
+        "en": {
+            "airports": labels,
+            "names": {code: name + " Airport" for code, name in labels.items()},
+            "countries": {"青岚群岛": "Azure Isles", "晨屿": "Dawn Island", "雪原": "Snowfield"},
+        },
         "carrier": "DM", "tailPrefix": "DM-",
         "airports": {code: row[0] for code, row in STATIONS.items()},
         "routes": routes, "operations": operations, "connections": {},

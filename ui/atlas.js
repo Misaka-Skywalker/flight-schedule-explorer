@@ -91,6 +91,11 @@ const atlasGeometry=(()=>{
  return {clamp,north,project,wrap,arc,outline,bounds,distance2};
 })();
 
+function mapCount(n,unit,noun,bold=false){
+ const number=bold?'<b>'+n+'</b>':n;
+ return number+' '+tr(unit,noun+(n===1?'':'s'));
+}
+
 function mapPainter(geo,station,choose){
  const {clamp,north,project,wrap,arc,outline,bounds,distance2}=atlasGeometry;
  const canvas=$('routeCanvas'),surface=$('mapSurface'),ctx=canvas.getContext('2d');
@@ -288,8 +293,8 @@ function mapPainter(geo,station,choose){
   highlight(o?.code||o?.key||'');
   tip.hidden=!o;
   if(!o)return;
-  tip.innerHTML=o.code?'<b>'+esc(station(o.code))+' · '+o.code+'</b><small>'+o.n+' 条航线</small>':
-    '<b>'+esc(station(o.legs[0].from))+(o.legs.some(l=>l.from!==o.legs[0].from)?' ↔ ':' → ')+esc(station(o.legs[0].to))+'</b><small>'+o.legs.length+' 个班号 · 点击查看此段</small>';
+  tip.innerHTML=o.code?'<b>'+esc(station(o.code))+' · '+o.code+'</b><small>'+mapCount(o.n,'条航线','route')+'</small>':
+    '<b>'+esc(station(o.legs[0].from))+(o.legs.some(l=>l.from!==o.legs[0].from)?' ↔ ':' → ')+esc(station(o.legs[0].to))+'</b><small>'+mapCount(o.legs.length,'个班号','flight number')+' · '+tr('点击查看此段','View leg')+'</small>';
   tip.style.left=clamp(px+12,6,w-tip.offsetWidth-6)+'px';
   tip.style.top=clamp(py-tip.offsetHeight-10,5,h-tip.offsetHeight-5)+'px';
  }
@@ -339,7 +344,7 @@ function mapPainter(geo,station,choose){
 }
 
 // The side panel is also a fully keyboard-accessible alternative to pointer selection.
-function createRouteMap({geo,calendar,state,station,airportName,iso,sector,timesFor,openFlight,closePop}){
+function createRouteMap({geo,calendar,state,station,citySearch,airportName,iso,sector,timesFor,openFlight,closePop}){
  const root=$('atlas'),heading=$('mapHeading'),list=$('mapRows'),search=$('mapSearch');
  const baseSet=new Set(geo.bases);
  const lookup=$('mapLookup'),clear=$('mapClear');
@@ -358,23 +363,24 @@ function createRouteMap({geo,calendar,state,station,airportName,iso,sector,times
  }
  const name=c=>airportName(c,state.date);
  const label=c=>'<span class="mapPlace">'+esc(station(c))+' <span class="mapCode">'+c+'</span></span>';
- const airportText=c=>[c,station(c),name(c),names[c],airportAliases[c],calendar.icao?.[c]].join(' ');
+ const viaText=stops=>tr('经停 ','Via ')+stops.map(label).join(tr('、',', '));
  const firstFlight=route=>route.flights.find(r=>r.from===airport)||route.flights[0];
  const arrow=flights=>flights.some(r=>r.from!==flights[0].from)?' ↔ ':' → ';
  function drawPanel(){
   const route=graph.routes.get(routeId),edge=lines.get(segment),node=graph.nodes.get(airport);
-  const parent=edge&&route?'全程':route&&other?'匹配航线':(route||edge||other)&&airport?esc(station(airport)):'全部机场';
-  const back=edge||route||airport?'<button class="mapBack" id="mapBack">'+icon('prev')+'返回'+parent+'</button>':'';
-  const clock=state.zone==='local'?'当地时间':'北京时间';
+  const parent=edge&&route?tr('全程','full route'):route&&other?tr('匹配航线','matching routes'):
+   (route||edge||other)&&airport?esc(station(airport)):tr('全部机场','all airports');
+  const back=edge||route||airport?'<button class="mapBack" id="mapBack">'+icon('prev')+tr('返回','Back to ')+parent+'</button>':'';
+  const clock=state.zone==='local'?tr('当地时间','Local time'):tr('北京时间','Beijing time');
   let title,sub,buttons='';
   if(edge){
    const first=edge.legs.find(l=>l.from===airport)||edge.legs[0];
    title=label(first.from)+arrow(edge.legs)+label(first.to);
-   sub='所选航段 · '+edge.legs.length+' 个班号 · '+clock;
+   sub=tr('所选航段','Selected leg')+' · '+mapCount(edge.legs.length,'个班号','flight number')+' · '+clock;
   }else if(route){
    const first=firstFlight(route);
    title=label(first.from)+arrow(route.flights)+label(first.to);
-   sub=(first.stops.length?'经停 '+first.stops.map(label).join('、')+'<br>':'')+route.flights.length+' 个班号 · '+clock;
+   sub=(first.stops.length?viaText(first.stops)+'<br>':'')+mapCount(route.flights.length,'个班号','flight number')+' · '+clock;
    if(first.stops.length){
     buttons='<div class="mapSegments">'+first.path.slice(1).map((to,i)=>{
      const from=first.path[i],key=[from,to].sort().join('-');
@@ -383,17 +389,19 @@ function createRouteMap({geo,calendar,state,station,airportName,iso,sector,times
    }
   }else if(node){
    title=label(airport);
-   const detail=other?'途经或到达 '+label(other):name(airport)!==station(airport)?esc(name(airport)):'';
-   sub=(detail?detail+' · ':'')+'<b>'+visibleRoutes.size+'</b> 条航线';
+   const detail=other?tr('途经或到达 ','To or via ')+label(other):name(airport)!==station(airport)?esc(name(airport)):'';
+   sub=(detail?detail+' · ':'')+mapCount(visibleRoutes.size,'条航线','route',true);
   }else{
-   title='航线网络';
-   sub='<b>'+graph.nodes.size+'</b> 个机场 · <b>'+graph.routes.size+'</b> 条航线（往返合并）';
+   title=tr('航线网络','Route network');
+   sub=mapCount(graph.nodes.size,'个机场','airport',true)+' · '+mapCount(graph.routes.size,'条航线','route',true)+
+    tr('（往返合并）',' (both directions combined)');
   }
   heading.innerHTML=back+'<h3>'+title+'</h3><p>'+sub+'</p>'+buttons;
   lookup.hidden=!!(edge||route);
-  search.placeholder=node?'搜索通航机场或经停站':'搜索机场、三字码或四字码';
-  search.setAttribute('aria-label',node?'搜索通航机场或经停站':'搜索图中机场');
-  $('mapPeriod').textContent=countPeriod(state)+'出发班次 ↓';
+  const stopsLabel=tr('搜索通航机场或经停站','Find destinations or stops');
+  search.placeholder=node?stopsLabel:tr('搜索机场、三字码或四字码','Airport name or code');
+  search.setAttribute('aria-label',node?stopsLabel:tr('搜索图中机场','Search airports on the map'));
+  $('mapPeriod').textContent=countPeriod(state)+tr('出发班次 ↓',' departures ↓');
   const saved=!lookup.hidden&&savedSearch.get(searchLevel());
   search.value=saved?.query||'';shown=saved?.shown||60;
   drawItems();list.scrollTop=saved?.top||0;
@@ -402,19 +410,19 @@ function createRouteMap({geo,calendar,state,station,airportName,iso,sector,times
   const view=segment?sector(r,seq):r;
   const variant=segment?view.variants[r.variants.indexOf(r.variant)]:r.variant;
   const times=timesFor(variant,state.zone);
-  const via=view.stops.map((c,i)=>'<small>'+esc(station(c))+' '+fmtTime(times[2*i+1])+' 到达 · '+fmtTime(times[2*i+2])+' 起飞</small>'+clockRef(variant,state.zone,2*i+1,2*i+2,true)).join('');
+  const via=view.stops.map((c,i)=>'<small>'+esc(station(c))+' '+fmtTime(times[2*i+1])+tr(' 到达 · ',' arr · ')+fmtTime(times[2*i+2])+tr(' 起飞',' dep')+'</small>'+clockRef(variant,state.zone,2*i+1,2*i+2,true)).join('');
   const days=view.weekdays;
-  const period=state.date==null?(days.length===7?'每日':'周'+days.map(w=>dayNames[w]).join('、')):iso(state.date+r.variant[3]-variant[3]);
+  const period=state.date==null?(days.length===7?tr('每日','Daily'):tr('周','')+days.map(w=>dayNames[w]).join(tr('、',', '))):iso(state.date+r.variant[3]-variant[3]);
   return '<button data-map-flight="'+esc(r.flight)+'" data-map-segment="'+(r.segment??'')+'"><span class="mapFlight"><span><b>'+esc(r.flight)+'</b>'+
     '<strong>'+fmtTime(times[0])+' – '+fmtTime(times.at(-1))+'</strong></span>'+clockRef(variant,state.zone,0,-1)+
     '<small>'+view.path.join(' → ')+' · '+esc(model(r.ac))+'</small>'+via+
-    '<small>'+period+' · '+scopeLabel(r)+(segment?' · 查看全程':'')+'</small></span>'+icon('next')+'</button>';
+    '<small>'+period+' · '+scopeLabel(r)+(segment?tr(' · 查看全程',' · View full route'):'')+'</small></span>'+icon('next')+'</button>';
  }
  function routeItem(route){
   const first=firstFlight(route),mid=first.stops.includes(airport);
   const code=first.from===airport?first.to:first.from;
   const title=mid?label(first.from)+arrow(route.flights)+label(first.to):label(code);
-  const via=first.stops.length?'<small>经停 '+first.stops.map(label).join('、')+'</small>':'';
+  const via=first.stops.length?'<small>'+viaText(first.stops)+'</small>':'';
   return {id:route.key,code,title:title+via,count:route.departures.get(airport)||0,incoming:route.arrivals.get(airport)||0};
  }
  function drawItems(){
@@ -425,19 +433,22 @@ function createRouteMap({geo,calendar,state,station,airportName,iso,sector,times
    return;
   }
   const q=terms(search.value);
-  const items=airport?[...visibleRoutes.values()].filter(r=>allows(q,clean(r.path.filter(c=>c!==airport).map(airportText).join(' ')))).map(routeItem):
-   [...graph.nodes.values()].filter(n=>allows(q,clean(airportText(n.code)))).map(n=>({id:n.code,code:n.code,title:label(n.code),count:n.outbound,incoming:n.inbound}));
+  const items=airport?[...visibleRoutes.values()].filter(r=>allows(q,clean(r.path.filter(c=>c!==airport).map(citySearch).join(' ')))).map(routeItem):
+   [...graph.nodes.values()].filter(n=>allows(q,clean(citySearch(n.code)))).map(n=>({id:n.code,code:n.code,title:label(n.code),count:n.outbound,incoming:n.inbound}));
   // An exact airport code should win over a partial match on a longer alias.
   const exact=q.length===1?q[0].toUpperCase():'';
   const priority=item=>!airport&&exact&&(item.code===exact||calendar.icao?.[item.code]===exact)?1:0;
   items.sort((a,b)=>priority(b)-priority(a)||b.count-a.count||b.incoming-a.incoming||a.code.localeCompare(b.code));
   clear.hidden=!search.value;
-  $('mapMatches').textContent=q.length?'匹配 '+items.length+(airport?' 条航线':' 个机场'):airport?'通航机场':'全部机场';
+  $('mapMatches').textContent=q.length?tr('匹配 ','')+(airport?mapCount(items.length,'条航线','route'):mapCount(items.length,'个机场','airport')):
+   airport?tr('通航机场','Destinations'):tr('全部机场','All airports');
   list.innerHTML=items.slice(0,shown).map(({code,id,title,count,incoming})=>
    '<button data-map-key="'+id+'"><span class="mapDot '+(baseSet.has(code)?'base':'')+'"></span>'+
-   '<span class="mapRoute">'+title+'</span><span class="mapMetric"><b>'+(count||incoming)+'</b> '+(!count&&incoming?'班到达':'班出发')+'</span>'+icon('next')+'</button>'
-  ).join('')+(items.length>shown?'<button class="mapMore">展开更多（剩余 '+(items.length-shown)+' 项）</button>':'')||
-    '<p>未找到匹配的'+(airport?'航线':'机场')+'，请核对名称或机场代码，或清空搜索查看全部。</p>';
+   '<span class="mapRoute">'+title+'</span><span class="mapMetric">'+
+   (!count&&incoming?mapCount(incoming,'班到达','arrival',true):mapCount(count,'班出发','departure',true))+'</span>'+icon('next')+'</button>'
+  ).join('')+(items.length>shown?'<button class="mapMore">'+tr('展开更多（剩余 ','Show more (')+(items.length-shown)+tr(' 项）',' left)')+'</button>':'')||
+    '<p>'+tr('未找到匹配的'+(airport?'航线':'机场')+'，请核对名称或机场代码，或清空搜索查看全部。',
+     'No matching '+(airport?'routes':'airports')+'. Check the name or code, or clear your search to see all results.')+'</p>';
  }
  function display(keyboard=false){
   visibleRoutes=airport?graph.nodes.get(airport).links:graph.routes;
@@ -478,7 +489,7 @@ function createRouteMap({geo,calendar,state,station,airportName,iso,sector,times
  function expanded(value){
   root.classList.toggle('expanded',value);
   const b=$('mapExpand');
-  b.title=value?'退出全屏':'全屏查看';
+  b.title=value?tr('退出全屏','Exit full screen'):tr('全屏查看','Full screen');
   b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',value);
   b.innerHTML=icon(value?'close':'expand');
  }

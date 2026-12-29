@@ -1,8 +1,8 @@
 # Flight Schedule Explorer
 
-把航班时刻、逐日派机和航线图打包成一个可离线打开的 HTML 文件。适合模拟飞行玩家查班、选航线，或按同一架飞机的连续任务模拟一天的飞行。
+**简体中文** · [English](README.en.md)
 
-A Chinese-language, offline timetable explorer for flight simulation. Build a single HTML file with Python and open it in a browser. The included generator creates fictional airports, rotations and map outlines.
+把航班时刻、逐日派机和航线图打包成一个可离线打开的 HTML 文件。适合模拟飞行玩家查班、选航线，或按同一架飞机的连续任务模拟一天的飞行。
 
 ## 运行演示
 
@@ -12,7 +12,9 @@ A Chinese-language, offline timetable explorer for flight simulation. Build a si
 python3 build.py
 ```
 
-在浏览器中打开 `dist/index.html`。示例包含 6 个虚构机场、11 架飞机和 54 个单向班号。生成的时刻表覆盖当前周及前后各两周。日期超出范围时，可重新生成或在页面选择示例日。
+在浏览器中打开 `dist/index.html`。同一个文件提供简体中文和英文界面，默认显示中文。点击页首的 **English** 或 **中文** 切换语言，也可用 `index.html?lang=en` 或 `index.html?lang=zh` 直接打开指定版本。
+
+示例包含 6 个虚构机场、11 架飞机和 54 个单向班号。生成的时刻表覆盖当前周及前后各两周。日期超出范围时，可重新生成或在页面选择示例日。
 
 | 想试的功能 | 操作 |
 | --- | --- |
@@ -37,6 +39,13 @@ python3 build.py --data my-schedule.json -o dist/custom.html
 python3 -c 'import json, demo; print(json.dumps(demo.make_data(), ensure_ascii=False))' > my-schedule.json
 ```
 
+也可以按 [SQLite 使用说明](SQL.md) 生成示例数据库，再从数据库构建页面。
+
+```sh
+python3 schedule_db.py demo.sqlite
+python3 build.py --db demo.sqlite
+```
+
 仅导入可信且有权使用的数据。构建器检查部分格式和引用关系，数据会完整写入 HTML。分享文件前请核对其中的航线、机号和其他字段。提交规则默认排除导入文件和构建产物。
 
 ## 排班边界
@@ -47,6 +56,7 @@ python3 -c 'import json, demo; print(json.dumps(demo.make_data(), ensure_ascii=F
 
 ## 开发与测试
 
+- 静态文案在 HTML 中写作 `{{中文|English}}`，动态文案在 JavaScript 中写作 `tr(中文, 英文)`。语言选择和切换逻辑见 [language.js](ui/language.js)。
 - [ui/ui.html](ui/ui.html) 包含主查询、逐日索引、前后序和导出。航线图在 `ui/atlas.*`。
 - 随机抽选和排班算法分别在 [sim_flights.js](ui/sim_flights.js) 和 [sim_crew.js](ui/sim_crew.js)。交互和样式在 `ui/sim.js`、`ui/sim.html`、`ui/sim.css`。
 - 修改模板后再次运行构建命令。演示数据和构建测试使用 Python，页面逻辑测试使用 Node.js 20 或更高版本。
@@ -63,6 +73,7 @@ node tests/check.cjs
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/browser.cjs
+node tests/language.cjs
 ```
 
 ## 许可

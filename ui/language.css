@@ -1,0 +1,65 @@
+@media(scripting:enabled){html.translating body{visibility:hidden}}
+#language{border:1px solid var(--border);border-radius:7px;padding:6px 11px;font-size:13px;white-space:nowrap;color:var(--teal);background:var(--paper);font-weight:550}
+#language:hover{background:var(--mint)}
+:lang(en) .workspace{gap:4px}
+:lang(en) .workspace button{padding:9px 10px;white-space:nowrap}
+:lang(en) #days button{padding-inline:7px}
+:lang(en) .airframe .code,:lang(en) .status,:lang(en) .routeTag,:lang(en) .legEnd>span{white-space:normal;overflow-wrap:anywhere}
+:lang(en) .legEnd{min-width:0}
+:lang(en) .legMeta small{white-space:normal}
+:lang(en) .calgrid small{font-size:11px}
+:lang(en) #scope button{padding-inline:8px}
+:lang(en) .legMore small{white-space:normal}
+:lang(en) #destinations button{white-space:normal}
+@media(max-width:1280px){
+ .masthead .season span:first-of-type{display:none}
+ :lang(en) .masthead .season{display:none}
+}
+@media(max-width:1150px){.masthead .season{display:none}}
+@media(min-width:761px) and (max-width:980px){
+ .masthead{gap:7px}
+ .masthead .workspace{gap:1px;margin-left:0}
+ .masthead .workspace button{font-size:13px;padding:8px}
+ :lang(en) .workspace svg{display:none}
+ :lang(en) .masthead .identity img{width:175px}
+ #language{padding:6px 9px}
+}
+@media(max-width:760px){
+ .masthead #language{margin-left:0}
+ .masthead .identity{margin-right:auto}
+ :lang(en) .masthead .workspace button{font-size:12px;padding:8px 2px}
+ :lang(en) #days button{padding-inline:0}
+ :lang(en) #scope button{padding:0 5px}
+ :lang(en) #moreFilters{gap:3px;padding-inline:3px}
+ :lang(en) .filters{gap:5px}
+ :lang(en) #days,:lang(en) #scope{font-size:12px}
+ :lang(en) #viewMode{gap:14px}
+ :lang(en) .more{font-size:12px}
+ :lang(en) .place,:lang(en) .city,:lang(en) .legEnd{overflow-wrap:anywhere}
+ :lang(en) .legEnd .clockRef{white-space:normal}
+ :lang(en) .airframe .code{font-size:11px}
+ :lang(en) .pager{gap:6px;flex-wrap:wrap}
+}
+@media(max-width:470px){
+ :lang(en) #mobileSort .select select{width:94px}
+ :lang(en) .workspace svg,:lang(en) #moreFilters svg{display:none}
+ :lang(en) .search .label{font-size:11px}
+ :lang(en) .search .inputRow input{font-size:13px}
+ :lang(en) #moreFilters{font-size:12px}
+ :lang(en) #scope button{padding:0 4px}
+ :lang(en) .tabs.zone button{font-size:12px;padding-inline:6px}
+ :lang(en) .flightTitle{flex-wrap:wrap}
+ :lang(en) .interval{flex-wrap:wrap}
+ #language{padding:6px 8px;font-size:12px}
+}
+@media(max-width:380px){
+ .masthead{gap:6px}
+ .masthead .identity img{width:124px}
+ :lang(en) #scope button{padding:0 3px;font-size:11px}
+ :lang(en) .masthead .workspace button{font-size:11px}
+ :lang(en) #scope{gap:0}
+ :lang(en) #days{font-size:11px}
+ :lang(en) .search .label svg{display:none}
+ :lang(en) #dateBtn{font-size:13px}
+ :lang(en) .legMeta strong{font-size:12px}
+}

@@ -2,91 +2,91 @@
  <datalist id="simAirports"></datalist>
  <div class="simHeading">
   <h2 id="simTitle"></h2>
-  <span><i data-icon="clock"></i>北京时间 · UTC+8</span>
+  <span><i data-icon="clock"></i>{{北京时间 · UTC+8|Beijing · UTC+8}}</span>
  </div>
  <div class="simGrid">
   <form class="simFilters" id="randomForm" autocomplete="off" novalidate>
-   <div class="simHead"><h3>选飞条件</h3><button type="reset" class="textBtn">重置</button></div>
+   <div class="simHead"><h3>{{选飞条件|Flight filters}}</h3><button type="reset" class="textBtn">{{重置|Reset}}</button></div>
    <div class="simGroup">
-    <label>起飞日期<input type="date" id="drawDate" required></label>
-    <label>最早起飞<input type="time" id="drawTime" required></label>
+    <label>{{起飞日期|Departure date}}<input type="date" id="drawDate" required></label>
+    <label>{{最早起飞|Earliest departure}}<input type="time" id="drawTime" required></label>
    </div>
    <div class="simGroup">
-    <button class="simQuick" type="button" id="liveTime" aria-pressed="true" title="设为当前时间 1 小时后"><i data-icon="clock"></i>1 小时后</button>
-    <select id="drawWindow" aria-label="起飞时间窗口">
-     <option value="30">30 分钟内起飞</option><option value="60" selected>1 小时内起飞</option>
-     <option value="120">2 小时内起飞</option><option value="240">4 小时内起飞</option>
-     <option value="day">当日剩余时段</option><option value="1440">24 小时内起飞</option>
+    <button class="simQuick" type="button" id="liveTime" aria-pressed="true" title="{{设为当前时间 1 小时后|Set the earliest departure to one hour from now}}"><i data-icon="clock"></i>{{1 小时后|Now + 1 h}}</button>
+    <select id="drawWindow" aria-label="{{起飞时间窗口|Departure window}}">
+     <option value="30">{{30 分钟内起飞|Within 30 min}}</option><option value="60" selected>{{1 小时内起飞|Within 1 h}}</option>
+     <option value="120">{{2 小时内起飞|Within 2 h}}</option><option value="240">{{4 小时内起飞|Within 4 h}}</option>
+     <option value="day">{{当日剩余时段|Rest of day}}</option><option value="1440">{{24 小时内起飞|Within 24 h}}</option>
     </select>
    </div>
    <div class="simGroup">
-    <label>出发地<input type="search" id="drawFrom" placeholder="城市或机场" list="simAirports"></label>
-    <label>目的地<input type="search" id="drawTo" placeholder="城市或机场" list="simAirports"></label>
+    <label>{{出发地|From}}<input type="search" id="drawFrom" placeholder="{{城市或机场|City or airport}}" list="simAirports"></label>
+    <label>{{目的地|To}}<input type="search" id="drawTo" placeholder="{{城市或机场|City or airport}}" list="simAirports"></label>
    </div>
-   <label>航段时长<select id="drawLength">
-    <option value="">不限时长</option><option value="0-60">1 小时以内</option>
-    <option value="60-120">1–2 小时</option><option value="120-240">2–4 小时</option>
-    <option value="240-360">4–6 小时</option><option value="360-540">6–9 小时</option>
-    <option value="540-">9 小时以上</option><option value="custom">自定义时长</option>
+   <label>{{航段时长|Leg duration}}<select id="drawLength">
+    <option value="">{{不限时长|Any duration}}</option><option value="0-60">{{1 小时以内|Up to 1 hour}}</option>
+    <option value="60-120">{{1–2 小时|1–2 hours}}</option><option value="120-240">{{2–4 小时|2–4 hours}}</option>
+    <option value="240-360">{{4–6 小时|4–6 hours}}</option><option value="360-540">{{6–9 小时|6–9 hours}}</option>
+    <option value="540-">{{9 小时以上|9 hours or more}}</option><option value="custom">{{自定义时长|Custom duration}}</option>
    </select></label>
    <div class="simGroup" id="drawRange" hidden>
-    <label>最短（分）<input type="number" min="0" id="drawMin" placeholder="不限"></label>
-    <label>最长（分）<input type="number" min="0" id="drawMax" placeholder="不限"></label>
+    <label>{{最短（分）|Min (minutes)}}<input type="number" min="0" id="drawMin" placeholder="{{不限|Any}}"></label>
+    <label>{{最长（分）|Max (minutes)}}<input type="number" min="0" id="drawMax" placeholder="{{不限|Any}}"></label>
    </div>
-   <label>机型<select id="drawAircraft"></select></label>
-   <label>航线范围<select id="drawScope"></select></label>
-   <button type="submit" class="simPrimary" id="drawButton"><i data-icon="dice"></i><span>随机抽选</span></button>
+   <label>{{机型|Aircraft type}}<select id="drawAircraft"></select></label>
+   <label>{{航线范围|Routes}}<select id="drawScope"></select></label>
+   <button type="submit" class="simPrimary" id="drawButton"><i data-icon="dice"></i><span>{{随机抽选|Pick a flight}}</span></button>
   </form>
   <form class="simFilters" id="crewForm" autocomplete="off" novalidate hidden>
-   <div class="simHead"><h3>值勤条件</h3><button type="reset" class="textBtn">重置</button></div>
+   <div class="simHead"><h3>{{值勤条件|Roster filters}}</h3><button type="reset" class="textBtn">{{重置|Reset}}</button></div>
    <div class="simGroup">
-    <label>值勤日期<input type="date" id="crewDate" required></label>
-    <label>出发地<input type="search" id="crewFrom" placeholder="城市或机场" list="simAirports"></label>
+    <label>{{值勤日期|Duty date}}<input type="date" id="crewDate" required></label>
+    <label>{{出发地|From}}<input type="search" id="crewFrom" placeholder="{{城市或机场|City or airport}}" list="simAirports"></label>
    </div>
    <div class="simGroup">
-    <label>最早报到<input type="time" id="crewStart" value="05:00" required></label>
-    <label>最晚签退<input type="time" id="crewStop" value="23:59" required></label>
+    <label>{{最早报到|Earliest report}}<input type="time" id="crewStart" value="05:00" required></label>
+    <label>{{最晚签退|Latest release}}<input type="time" id="crewStop" value="23:59" required></label>
    </div>
-   <label>机型<select id="crewAircraft"></select></label>
+   <label>{{机型|Aircraft type}}<select id="crewAircraft"></select></label>
    <div class="simGroup">
-    <label>航线范围<select id="crewScope"></select></label>
-    <label>航段数<select id="crewCount"><option value="0">自动 · 2–6 段</option>
-     <option value="1">1 段</option><option value="2">2 段</option><option value="3">3 段</option>
-     <option value="4">4 段</option><option value="5">5 段</option><option value="6">6 段</option>
+    <label>{{航线范围|Routes}}<select id="crewScope"></select></label>
+    <label>{{航段数|Legs}}<select id="crewCount"><option value="0">{{自动 · 2–6 段|Auto · 2–6}}</option>
+     <option value="1">{{1 段|1 leg}}</option><option value="2">{{2 段|2 legs}}</option><option value="3">{{3 段|3 legs}}</option>
+     <option value="4">{{4 段|4 legs}}</option><option value="5">{{5 段|5 legs}}</option><option value="6">{{6 段|6 legs}}</option>
     </select></label>
    </div>
-   <label class="simCheck"><input id="crewReturn" type="checkbox" checked>当日返回始发机场</label>
+   <label class="simCheck"><input id="crewReturn" type="checkbox" checked>{{当日返回始发机场|Return to origin the same day}}</label>
    <button id="crewAnchor" type="button" hidden></button>
    <details id="crewHistory">
-    <summary>既往值勤与休息</summary>
-    <p>默认已充分休息、既往累计为零；可按双人中较高累计值与较短休息时间填写（支持小数）。</p>
+    <summary>{{既往值勤与休息|Duty and rest history}}</summary>
+    <p>{{默认已充分休息、既往累计为零；可按双人中较高累计值与较短休息时间填写（支持小数）。|Both pilots start fully rested with zero hours by default. For each total, enter the higher value of the two pilots. Use the shorter rest period. Hours can include decimals.}}</p>
     <div class="simGroup">
-     <label>前 6 日飞行值勤（时）<input id="weekDuty" type="number" min="0" step="any" value="0" required></label>
-     <label>本月飞行值勤（时）<input id="monthDuty" type="number" min="0" step="any" value="0" required></label>
-     <label>本月飞行（时）<input id="monthFlight" type="number" min="0" step="any" value="0" required></label>
-     <label>本年飞行（时）<input id="yearFlight" type="number" min="0" step="any" value="0" required></label>
-     <label>报到前连续休息（时）<input id="crewRest" type="number" min="0" step="any" value="48" required></label>
-     <label>此前连续执勤（天）<input id="crewDays" type="number" min="0" value="0" required></label>
+     <label>{{前 6 日飞行值勤（时）|Flight duty in prior 6 days (h)}}<input id="weekDuty" type="number" min="0" step="any" value="0" required></label>
+     <label>{{本月飞行值勤（时）|Flight duty this month (h)}}<input id="monthDuty" type="number" min="0" step="any" value="0" required></label>
+     <label>{{本月飞行（时）|Flight time this month (h)}}<input id="monthFlight" type="number" min="0" step="any" value="0" required></label>
+     <label>{{本年飞行（时）|Flight time this year (h)}}<input id="yearFlight" type="number" min="0" step="any" value="0" required></label>
+     <label>{{报到前连续休息（时）|Unbroken rest before report (h)}}<input id="crewRest" type="number" min="0" step="any" value="48" required></label>
+     <label>{{此前连续执勤（天）|Consecutive days on duty}}<input id="crewDays" type="number" min="0" value="0" required></label>
     </div>
-    <p>连续执勤含飞行值勤与主备份，休息时长不含通勤。</p>
-    <label class="simCheck"><input type="checkbox" id="crewBreak" checked>报到前 144 小时内具备连续 48 小时休息</label>
-    <label class="simCheck"><input type="checkbox" id="crewZone" checked>已满足跨时区返基地补休（或无需补休）</label>
+    <p>{{连续执勤含飞行值勤与主备份，休息时长不含通勤。|Duty days include flight duty and primary reserve. Exclude commuting time from rest.}}</p>
+    <label class="simCheck"><input type="checkbox" id="crewBreak" checked>{{报到前 144 小时内具备连续 48 小时休息|At least 48 hours of continuous rest in the 144 hours before reporting}}</label>
+    <label class="simCheck"><input type="checkbox" id="crewZone" checked>{{已满足跨时区返基地补休（或无需补休）|Extra rest after returning to base across time zones is complete or does not apply}}</label>
    </details>
-   <button type="submit" class="simPrimary" id="crewButton"><i data-icon="crew"></i><span>生成排班</span></button>
+   <button type="submit" class="simPrimary" id="crewButton"><i data-icon="crew"></i><span>{{生成排班|Build roster}}</span></button>
   </form>
-  <section class="simOutput" aria-label="选飞与排班结果">
+  <section class="simOutput" aria-label="{{选飞与排班结果|Flight and roster results}}">
    <div id="simResult" tabindex="-1"></div>
    <div id="simMessage" class="sr" role="status" aria-live="polite"></div>
    <div id="simRules" hidden>
-    <p>仅供模拟飞行。系统未核实个人记录、机组资质及航司运行手册，不能用于实际运行。</p>
+    <p>{{仅供模拟飞行。系统未核实个人记录、机组资质及航司运行手册，不能用于实际运行。|For flight simulation only. This tool does not verify personal records, crew qualifications or airline procedures. Do not use it for real operations.}}</p>
     <details>
-     <summary>排班规则与计算口径</summary>
-     <p>按非扩编双驾驶机组编排，起飞前 60 分钟报到、末段关车后 30 分钟签退，不计意外延长与休息抵扣。</p>
-     <p>串联同一架飞机的连续计划航段，经停航班分段计段，单次过站上限 180 分钟。</p>
-     <p>依据<a href="https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/201601/P020160126521292986985.pdf#page=7" target="_blank" rel="noopener noreferrer">《高原机场运行》5.1.1</a>，双驾驶排班只排除数据源标记的高高原机场。随机选飞仍可抽取相关航段。</p>
-     <p>依据 <a href="https://xxgk.mot.gov.cn/gz/202404/t20240416_4128400.html" target="_blank" rel="noopener noreferrer">CCAR-121-R8 第 P 章</a>（第 121.481、483、485、487、495 条），按北京时间报到时段核定限额：飞行时间按各段表定轮挡合计，飞行值勤期自报到计至末段关车（含全部过站）。</p>
-     <p>累计上限：飞行时间每月 100 小时、每年 900 小时；飞行值勤期连续 7 个日历日 60 小时、每月 210 小时。</p>
-     <p>休息要求：前次飞行值勤后连续休息不少于 10 小时，报到前 144 小时内具备连续 48 小时休息，不安排连续第 5 天执飞；任务结束地与基地时差达 6 小时及以上时，返基地后须连续休息 48 小时方可再次值勤。</p>
+     <summary>{{排班规则与计算口径|Roster rules and calculations}}</summary>
+     <p>{{按非扩编双驾驶机组编排，起飞前 60 分钟报到、末段关车后 30 分钟签退，不计意外延长与休息抵扣。|A two-pilot crew reports 60 minutes before departure and signs off 30 minutes after final engine shutdown. No duty extensions or rest credits apply.}}</p>
+     <p>{{串联同一架飞机的连续计划航段，经停航班分段计段，单次过站上限 180 分钟。|The roster follows consecutive legs on one aircraft. Each intermediate stop starts a new leg. Turnarounds are limited to 180 minutes.}}</p>
+     <p>{{依据|Under }}<a href="https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/201601/P020160126521292986985.pdf#page=7" target="_blank" rel="noopener noreferrer">{{《高原机场运行》5.1.1|High-Altitude Airport Operations, section 5.1.1}}</a>{{，双驾驶排班只排除数据源标记的高高原机场。随机选飞仍可抽取相关航段。|, the two-pilot roster excludes only airports flagged as very high altitude in the data. You can still pick these legs at random.}}</p>
+     <p>{{依据 |Under }}<a href="https://xxgk.mot.gov.cn/gz/202404/t20240416_4128400.html" target="_blank" rel="noopener noreferrer">{{CCAR-121-R8 第 P 章|CCAR-121-R8, Chapter P}}</a>{{（第 121.481、483、485、487、495 条），按北京时间报到时段核定限额：飞行时间按各段表定轮挡合计，飞行值勤期自报到计至末段关车（含全部过站）。| (sections 121.481, 483, 485, 487 and 495), limits depend on the report time in Beijing. Flight time is the sum of scheduled block times. Flight duty runs from reporting to final engine shutdown, including all turnarounds.}}</p>
+     <p>{{累计上限：飞行时间每月 100 小时、每年 900 小时；飞行值勤期连续 7 个日历日 60 小时、每月 210 小时。|Flight time is limited to 100 hours per month and 900 hours per year. Flight duty is limited to 60 hours in any seven consecutive calendar days and 210 hours per month.}}</p>
+     <p>{{休息要求：前次飞行值勤后连续休息不少于 10 小时，报到前 144 小时内具备连续 48 小时休息，不安排连续第 5 天执飞；任务结束地与基地时差达 6 小时及以上时，返基地后须连续休息 48 小时方可再次值勤。|Allow at least 10 hours of continuous rest after the last flight duty and 48 continuous hours off in the 144 hours before reporting. This simulator excludes a fifth consecutive flying day. If the time difference between the final airport and base is at least six hours, allow 48 hours of continuous rest upon returning to base before the next duty.}}</p>
     </details>
    </div>
   </section>

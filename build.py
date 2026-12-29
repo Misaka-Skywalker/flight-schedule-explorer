@@ -3,13 +3,17 @@
 import argparse
 import json
 import re
+import sqlite3
 from datetime import date
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import demo
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = {
+    "__LANG_STYLE__": "language.css",
+    "__LANG_SCRIPT__": "language.js",
     "__ATLAS_STYLE__": "atlas.css",
     "__ATLAS_PANEL__": "atlas.html",
     "__ATLAS_SCRIPT__": "atlas.js",
@@ -27,8 +31,11 @@ def check(data):
     if not re.fullmatch("[A-Z]{2}", carrier) or not re.fullmatch("[A-Z0-9-]+", data["tailPrefix"]):
         raise ValueError("Invalid carrier or tail prefix")
     calendar = data["calendar"]
-    date.fromisoformat(calendar["epoch"])
-    date.fromisoformat(calendar["standardWeek"])
+    for key in ("epoch", "standardWeek"):
+        value = calendar[key]
+        parsed = date.fromisoformat(value)
+        if value != parsed.isoformat() or (key == "standardWeek" and parsed.weekday() != 0):
+            raise ValueError(f"Invalid {key}: {value} (use YYYY-MM-DD and a Monday for standardWeek)")
     geo = calendar["geography"]
     if not data["routes"] or not calendar["airframes"]:
         raise ValueError("At least one route and one airframe are required")
@@ -36,27 +43,46 @@ def check(data):
         if not re.fullmatch("[A-Z]{3}", code) or code not in geo["coordinates"]:
             raise ValueError(f"Invalid or unmapped airport: {code}")
     seen = set()
-    for route in data["routes"]:
+    scheduled = set()
+    for index, route in enumerate(data["routes"]):
         pair = route["num"]
         if not re.fullmatch(carrier + r"\d{1,4}/\d{1,4}", pair) or pair not in data["operations"]:
             raise ValueError(f"Invalid or missing operations for {pair}")
         outbound, inbound = pair.split("/")
-        for flight, direction in [(outbound, "via"), (carrier + inbound, "rvia")]:
-            path = route[direction].split("–")
+        pair_days = set()
+        for flight, prefix in [(outbound, ""), (carrier + inbound, "r")]:
+            path = route[prefix + "via"].split("–")
+            block = route[prefix + "block"]
+            if not re.fullmatch(r"[0-9]{2}[0-5][0-9]", block) or block == "0000":
+                raise ValueError(f"Invalid block time for {flight}: {block}")
             if len(path) < 2 or not all(c in data["airports"] for c in path):
                 raise ValueError(f"Invalid airport sequence for {flight}")
             variants = calendar["flights"].get(flight)
             if not variants or flight in seen:
                 raise ValueError(f"Missing timetable or duplicate flight: {flight}")
             seen.add(flight)
+            local_days, base_days = set(), set()
             for local, days, beijing, offset in variants:
                 if len(local) != 2 * (len(path) - 1) or len(local) != len(beijing):
                     raise ValueError(f"Invalid clock count for {flight}")
-                if not days or days != sorted(set(days)) or not isinstance(offset, int):
+                if (not days or type(offset) is not int or any(type(d) is not int for d in days)
+                        or days != sorted(set(days))):
                     raise ValueError(f"Invalid day vector for {flight}")
+                for day in days:
+                    if day in local_days or day + offset in base_days:
+                        raise ValueError(f"Duplicate service day for {flight}: {day}")
+                    local_days.add(day)
+                    base_days.add(day + offset)
                 for stamp in local + beijing:
                     if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d(?:[+-]\d+)?", stamp):
                         raise ValueError(f"Invalid time for {flight}: {stamp}")
+            ends = (route["base"], route["dest"])
+            if (path[0], path[-1]) != (ends[::-1] if prefix else ends):
+                raise ValueError(f"Route endpoints do not match {flight}")
+            if prefix and route.get("group") != "TRANSFER" and base_days != pair_days:
+                raise ValueError(f"Unpaired flight for {pair} on assignment day {min(base_days ^ pair_days)}")
+            pair_days.update(base_days)
+        scheduled.update((index, day) for day in pair_days)
     assigned = set()
     for tail, aircraft, trips in calendar["airframes"]:
         if not re.fullmatch("[A-Z0-9-]+", tail) or not tail.startswith(data["tailPrefix"]):
@@ -65,9 +91,21 @@ def check(data):
             raise ValueError(f"Invalid aircraft or rotation for {tail}")
         for i in range(0, len(trips), 4):
             index, day = trips[i:i + 2]
-            if not 0 <= index < len(data["routes"]) or (index, day) in assigned:
+            if (type(index) is not int or type(day) is not int
+                    or (index, day) not in scheduled or (index, day) in assigned):
                 raise ValueError(f"Invalid or duplicate assignment: {index}, {day}")
             assigned.add((index, day))
+    # A nested trip inherits its feeder's airframe instead of a second assignment.
+    nested = set()
+    for domestic, day, international, start, gap_out, gap_back, minimum in calendar.get("bridges", []):
+        key = (international, start)
+        if (domestic, day) not in assigned or key not in scheduled or key in assigned or key in nested:
+            raise ValueError(f"Invalid nested assignment: {key}")
+        nested.add(key)
+    missing = scheduled - assigned - nested
+    if missing:
+        index, day = min(missing)
+        raise ValueError(f"Missing aircraft assignment for {data['routes'][index]['num']} on day {day}")
 
 
 def render(data):
@@ -84,10 +122,30 @@ def render(data):
     return page
 
 
+def write_page(output, html):
+    """Replace a complete page without truncating an existing file or hard link."""
+    if output.is_symlink() or (output.exists() and not output.is_file()):
+        raise ValueError("Expected a regular HTML output file")
+    if output.exists():
+        with output.open("rb") as old:
+            if old.read(16) == b"SQLite format 3\x00":
+                raise ValueError("Refusing to overwrite a SQLite database")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temp = NamedTemporaryFile("w", encoding="utf-8", dir=output.parent, delete=False)
+    staged = Path(temp.name)
+    try:
+        with temp:
+            temp.write(html)
+        staged.replace(output)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--data", type=Path, help="Trusted JSON timetable (see FORMAT.md)")
+    source.add_argument("--db", type=Path, help="Read-only SQLite timetable (see SQL.en.md)")
     source.add_argument("--date", type=date.fromisoformat, help="Demo reference date, YYYY-MM-DD")
     parser.add_argument("-o", "--output", type=Path, default=ROOT / "dist" / "index.html")
     args = parser.parse_args()
@@ -95,10 +153,20 @@ def main():
         parser.error("Choose an .html output path")
     if args.output.resolve().is_relative_to(ROOT / "ui"):
         parser.error("Refusing to overwrite a UI template")
-    data = json.loads(args.data.read_text(encoding="utf-8")) if args.data else demo.make_data(args.date)
-    html = render(data)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(html, encoding="utf-8")
+    if args.output.is_symlink() or any(p and args.output.exists() and p.exists()
+                                       and p.samefile(args.output) for p in (args.db, args.data)):
+        parser.error("Choose a separate output path, not the input file or a symlink")
+    try:
+        if args.db:
+            from schedule_db import load_data
+            data = load_data(args.db)
+        elif args.data:
+            data = json.loads(args.data.read_text(encoding="utf-8"))
+        else:
+            data = demo.make_data(args.date)
+        write_page(args.output, render(data))
+    except (OSError, KeyError, TypeError, ValueError, sqlite3.Error) as error:
+        parser.error(str(error))
     print(args.output.resolve())
 
 

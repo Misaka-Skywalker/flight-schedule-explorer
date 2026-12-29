@@ -20,3 +20,13 @@
 !/tests/check.cjs
 !/tests/test_build.py
 !/tests/browser.cjs
+!/README.en.md
+!/FORMAT.en.md
+!/schedule_db.py
+!/schema.sql
+!/SQL.md
+!/SQL.en.md
+!/tests/test_sql.py
+!/tests/language.cjs
+!/ui/language.js
+!/ui/language.css

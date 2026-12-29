@@ -164,3 +164,17 @@ header.simActive .frame.head{padding-bottom:0}
  .drawPath{font-size:11px}
  .crewPoint small{font-size:11px}
 }
+
+:lang(en).simHeading{flex-wrap:wrap}
+:lang(en).simGroup label{grid-template-rows:1fr auto;align-items:end}
+:lang(en).simEndpoint span,:lang(en).crewPoint,:lang(en).crewEvent{overflow-wrap:anywhere}
+:lang(en).simMeter>div{white-space:normal}
+:lang(en).simActions .outline{white-space:normal}
+@media(max-width:420px){
+ :lang(en).simHeading>span{font-size:11px;gap:4px}
+ :lang(en).simHeading h2{font-size:16px}
+ :lang(en).simActions{gap:6px}
+ :lang(en).simActions .outline{padding-inline:8px;gap:4px}
+ :lang(en).simEndpoint span{font-size:13px}
+ :lang(en).simEndpoint small{font-size:11px}
+}

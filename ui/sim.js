@@ -11,17 +11,19 @@ function initSimulator(engine,details,closePop){
  const readDay=id=>indexOfDate($(id).valueAsNumber);
  const readMinutes=id=>$(id).valueAsNumber/60000;
  const stamp=t=>iso(floorDay(t)).slice(5).replace('-','/')+' '+hm(t);
+ const legCount=n=>tr(n+' 段',n+(n===1?' leg':' legs'));
  const inputs={
-  random:{form:$('randomForm'),date:'drawDate',title:'随机选飞',button:'drawButton',action:'随机抽选',again:'换一班'},
-  crew:{form:$('crewForm'),date:'crewDate',title:'机组排班',button:'crewButton',action:'生成排班',again:'换一组'}
+  random:{form:$('randomForm'),date:'drawDate',title:tr('随机选飞','Random flight'),button:'drawButton',action:tr('随机抽选','Pick a flight'),again:tr('换一班','Pick another')},
+  crew:{form:$('crewForm'),date:'crewDate',title:tr('机组排班','Crew roster'),button:'crewButton',action:tr('生成排班','Build roster'),again:tr('换一组','Try another roster')}
  };
  const panel=$('simResult');
  const done=new Set();
+ const progress=n=>tr('已完成 '+done.size+' / '+n+' 段',done.size+' / '+n+' complete');
  let view='search',anchor=null,live=true,started=false;
  const current=()=>inputs[view];
  const today=()=>floorDay(sim.now(new Date(Math.floor(Date.now()/60000)*60000)));
  const aircraft=$('aircraft').innerHTML;
- const scopes=option('all','全网')+option('domestic','国内')+option('international','国际及地区');
+ const scopes=option('all',tr('全网','All routes'))+option('domestic',tr('国内','Domestic'))+option('international',tr('国际及地区','International'));
  for(const prefix of ['draw','crew']){
   $(prefix+'Aircraft').innerHTML=aircraft;
   $(prefix+'Scope').innerHTML=scopes;
@@ -45,36 +47,36 @@ function initSimulator(engine,details,closePop){
   const before=span==='day'?(day+1)*1440-1:after+Number(span)-1;
   const length=$('drawLength').value;
   const [min,max]=length==='custom'?[$('drawMin').value,$('drawMax').value]:length.split('-');
-  if(!Number.isInteger(after))return {error:'请选择最早起飞时间。'};
-  if(length==='custom'&&(!$('drawMin').validity.valid||!$('drawMax').validity.valid))return {error:'自定义时长请输入非负整数（分钟）。'};
-  if(max&&Number(min)>Number(max))return {error:'最短时长不能大于最长时长。'};
+  if(!Number.isInteger(after))return {error:tr('请选择最早起飞时间。','Choose the earliest departure time.')};
+  if(length==='custom'&&(!$('drawMin').validity.valid||!$('drawMax').validity.valid))return {error:tr('自定义时长请输入非负整数（分钟）。','Enter the duration in whole minutes, zero or more.')};
+  if(max&&Number(min)>Number(max))return {error:tr('最短时长不能大于最长时长。','Minimum duration must not exceed maximum duration.')};
   const criteria={after,before,from:$('drawFrom').value,to:$('drawTo').value,scope:$('drawScope').value,aircraft:$('drawAircraft').value,min,max};
   const choices=sim.legs(day,criteria);
   if(floorDay(before)>day)choices.push(...sim.legs(day+1,criteria));
   const range=stamp(after)+' – '+(floorDay(before)===day?hm(before):stamp(before));
-  return {choices,caption:range+' · '+choices.length+' 个可选航段'};
+  return {choices,caption:range+' · '+tr(choices.length+' 个可选航段',legCount(choices.length)+' available')};
  }
  function crewOptions(day){
   const earliest=readMinutes('crewStart'),latest=readMinutes('crewStop');
-  if(!Number.isInteger(earliest)||!Number.isInteger(latest)||earliest>=latest)return {error:'最晚签退时间需晚于最早报到时间。'};
-  if(document.querySelector('#crewHistory input:invalid'))return {error:'请检查既往值勤与休息项：时长须为非负数，天数须为非负整数。'};
-  if($('crewRest').valueAsNumber<10)return {error:'报到前连续休息不足 10 小时，暂不可排班。'};
-  if(!$('crewBreak').checked)return {error:'报到前 144 小时内缺少连续 48 小时休息，暂不可排班。'};
-  if($('crewDays').valueAsNumber>=4)return {error:'此前已连续执勤满 4 天（含主备份），本日须安排休息。'};
-  if(!$('crewZone').checked)return {error:'尚未满足跨时区返基地补休要求，暂不可排班。'};
+  if(!Number.isInteger(earliest)||!Number.isInteger(latest)||earliest>=latest)return {error:tr('最晚签退时间需晚于最早报到时间。','Release must be later than report time.')};
+  if(document.querySelector('#crewHistory input:invalid'))return {error:tr('请检查既往值勤与休息项：时长须为非负数，天数须为非负整数。','Check the duty and rest history. Enter nonnegative hours and whole days.')};
+  if($('crewRest').valueAsNumber<10)return {error:tr('报到前连续休息不足 10 小时，暂不可排班。','Allow at least 10 hours of continuous rest before reporting.')};
+  if(!$('crewBreak').checked)return {error:tr('报到前 144 小时内缺少连续 48 小时休息，暂不可排班。','Allow 48 hours of continuous rest in the 144 hours before reporting.')};
+  if($('crewDays').valueAsNumber>=4)return {error:tr('此前已连续执勤满 4 天（含主备份），本日须安排休息。','Rest today after four consecutive duty days, including primary reserve.')};
+  if(!$('crewZone').checked)return {error:tr('尚未满足跨时区返基地补休要求，暂不可排班。','Complete the required rest after returning to base across time zones.')};
   const history={};
   for(const key of ['weekDuty','monthDuty','monthFlight','yearFlight']){
    history[key]=Math.ceil($(key).valueAsNumber*60-1e-8);
   }
   if(history.weekDuty>=3600||history.monthDuty>=12600||history.monthFlight>=6000||history.yearFlight>=54000)
-   return {error:'飞行时间或飞行值勤期累计已达上限，暂不可排班。'};
+   return {error:tr('飞行时间或飞行值勤期累计已达上限，暂不可排班。','The cumulative flight time or flight duty limit has been reached.')};
   const count=Number($('crewCount').value),from=$('crewFrom').value.trim();
   const high=crew.highAirports;
   if(high.has(from.toUpperCase())||[...high].some(c=>station(c)===from)||anchor&&(high.has(anchor.from)||high.has(anchor.to)))
-   return {error:'该机场属高高原机场，不适用双驾驶排班，可在随机选飞中抽选相关航段。'};
-  if(anchor&&anchor.minutes>540)return {error:'所选航段超出双驾驶机组单日飞行时间上限，请改选较短航段。'};
+   return {error:tr('该机场属高高原机场，不适用双驾驶排班，可在随机选飞中抽选相关航段。','This very high-altitude airport requires more than two pilots. Its flights are still available in Random flight.')};
+  if(anchor&&anchor.minutes>540)return {error:tr('所选航段超出双驾驶机组单日飞行时间上限，请改选较短航段。','This leg exceeds the flight time limit for two pilots. Choose a shorter leg.')};
   if(anchor&&(anchor.dep-day*1440<60||anchor.arr-day*1440+30>=1440))
-   return {error:'所选航段的报到或签退跨日，单日排班仅支持当日内完成的任务。'};
+   return {error:tr('所选航段的报到或签退跨日，单日排班仅支持当日内完成的任务。','Report and release must fall on the same day. This leg would cross midnight.')};
   const options={from,earliest,latest,history,count,roundTrip:$('crewReturn').checked,
    aircraft:$('crewAircraft').value,scope:$('crewScope').value};
   const includesAnchor=p=>p.legs.some(l=>l.tail===anchor.tail&&l.dep===anchor.dep&&l.flight===anchor.flight);
@@ -83,17 +85,18 @@ function initSimulator(engine,details,closePop){
   if(!choices.length&&anchor){
    const possible=n=>crew.plans(day,{...options,roundTrip:false,count:n}).some(includesAnchor);
    const alternative=options.roundTrip&&possible(count)?'multi':!count&&possible(1)?'single':'';
-   return {error:alternative?'所选航段在当前条件下无法当日返场或衔接后续航班。':'无法将所选航段编入本日班表，请调整时段、航段数或累计限制，或取消锁定航段。',alternative};
+   return {error:alternative?tr('所选航段在当前条件下无法当日返场或衔接后续航班。','No same-day return or onward flight fits the current filters for this leg.'):tr('无法将所选航段编入本日班表，请调整时段、航段数或累计限制，或取消锁定航段。','This leg does not fit the roster. Try a different time window or leg count, check your cumulative hours, or unpin the leg.'),alternative};
   }
   if(!choices.length&&Object.values(history).some(Boolean)&&crew.plans(day,{...options,history:{}}).length)
-   return {error:'加入本次任务后将超出累计上限，请缩减航段或调整排班日期。'};
-  return {choices,history,caption:dateLabel(day)+' · '+choices.length+' 组可选班表'};
+   return {error:tr('加入本次任务后将超出累计上限，请缩减航段或调整排班日期。','This duty would exceed a cumulative limit. Try fewer legs or a different date.')};
+  return {choices,history,caption:dateLabel(day)+' · '+tr(choices.length+' 组可选班表',choices.length+(choices.length===1?' roster':' rosters'))};
  }
  function candidates(){
   const day=readDay(current().date);
-  if(!Number.isInteger(day))return {error:'请选择日期。'};
+  if(!Number.isInteger(day))return {error:tr('请选择日期。','Choose a date.')};
   if(day<sim.firstDay||day>sim.lastDay)return {
-   error:'所选日期不在本航季排班范围内（北京时间 '+iso(sim.firstDay)+' 至 '+iso(sim.lastDay)+'）。',
+   error:tr('所选日期不在本航季排班范围内（北京时间 '+iso(sim.firstDay)+' 至 '+iso(sim.lastDay)+'）。',
+    'Choose a date from '+iso(sim.firstDay)+' to '+iso(sim.lastDay)+' (Beijing time).'),
    fallback:true
   };
   return view==='random'?drawOptions(day):crewOptions(day);
@@ -104,13 +107,13 @@ function initSimulator(engine,details,closePop){
  function empty(out){
   const random=view==='random';
   const count=out.count;
-  const reason=out.error||(count?'点击「'+current().action+'」即可生成结果。':
-   random?'可扩大起飞时间窗口，或放宽出发地、时长与机型条件。':
-   '可放宽报到与签退时段、调整航段数，或取消「当日返回始发机场」。');
+  const reason=out.error||(count?tr('点击「'+current().action+'」即可生成结果。','Select “'+current().action+'” to see a result.'):
+   random?tr('可扩大起飞时间窗口，或放宽出发地、时长与机型条件。','Try a wider departure window or change the origin, duration or aircraft type.'):
+   tr('可放宽报到与签退时段、调整航段数，或取消「当日返回始发机场」。','Try a wider duty window, a different leg count or a one-way trip.'));
   return '<div class="simEmpty">'+icon(random?'dice':'crew')+'<h3>'+
-   esc(out.error?(random?'当前条件无法抽选':'当前条件无法生成排班'):count?out.caption:random?'未找到匹配的航段':'未找到符合条件的班表')+'</h3><p>'+esc(reason)+'</p>'+
-   (out.alternative?simAction('oneWay',out.alternative==='single'?'仅排此航段':'允许异地签退','crew'):
-    out.fallback?simAction('sampleDay','跳转航季示例日','calendar'):!out.error&&!count&&random?simAction('wholeDay','放宽至当日全天','clock'):'')+'</div>';
+   esc(out.error?(random?tr('当前条件无法抽选','Unable to pick a flight'):tr('当前条件无法生成排班','Unable to build a roster')):count?out.caption:random?tr('未找到匹配的航段','No matching legs'):tr('未找到符合条件的班表','No matching rosters'))+'</h3><p>'+esc(reason)+'</p>'+
+   (out.alternative?simAction('oneWay',out.alternative==='single'?tr('仅排此航段','Fly just this leg'):tr('允许异地签退','Allow a one-way trip'),'crew'):
+    out.fallback?simAction('sampleDay',tr('跳转航季示例日','Use a sample date'),'calendar'):!out.error&&!count&&random?simAction('wholeDay',tr('放宽至当日全天','Search the whole day'),'clock'):'')+'</div>';
  }
  function localClock(leg,index){
   const i=(leg.seq-1)*2+index;
@@ -118,19 +121,20 @@ function initSimulator(engine,details,closePop){
   if(local===bj)return '';
   const d=leg.localDay+Number(local.slice(5));
   const day=d===leg.day?'':iso(d).slice(5).replace('-','/')+' ';
-  return '<small>当地 '+day+esc(local.slice(0,5))+'</small>';
+  return '<small>'+tr('当地 ','Local ')+day+esc(local.slice(0,5))+'</small>';
  }
- const legName=l=>l.flight+(l.parts>1?' · 第 '+l.seq+'/'+l.parts+' 段':'');
+ const legName=l=>l.flight+(l.parts>1?tr(' · 第 '+l.seq+'/'+l.parts+' 段',' · Leg '+l.seq+' of '+l.parts):'');
  function drawResult(leg,record){
   const end=(code,t,i)=>'<div class="simEndpoint"><strong>'+esc(code)+'</strong><span>'+esc(station(code))+'</span><b>'+
    hm(t)+(floorDay(t)>leg.day?'<sup>+'+(floorDay(t)-leg.day)+'</sup>':'')+'</b>'+localClock(leg,i)+'</div>';
-  return '<div class="simHead"><h3>抽选结果</h3><span>'+esc(record.caption)+'</span></div>'+
-   '<div class="drawTicket"><div class="simHead"><b>'+esc(legName(leg))+'</b><span>'+iso(leg.day)+' · '+(leg.internationalDomestic?'国际境内段':leg.scope==='domestic'?'国内':'国际及地区')+'</span></div>'+
+  return '<div class="simHead"><h3>'+tr('抽选结果','Your flight')+'</h3><span>'+esc(record.caption)+'</span></div>'+
+   '<div class="drawTicket"><div class="simHead"><b>'+esc(legName(leg))+'</b><span>'+iso(leg.day)+' · '+(leg.internationalDomestic?tr('国际境内段','Domestic leg of an international flight'):leg.scope==='domestic'?tr('国内','Domestic'):tr('国际及地区','International'))+'</span></div>'+
    '<div class="drawRoute">'+end(leg.from,leg.dep,0)+'<div class="drawPath"><span>'+duration(leg.minutes)+'</span><div class="path">'+icon('plane')+'</div></div>'+
    end(leg.to,leg.arr,1)+'</div><div class="drawEquipment"><b>'+esc(model(leg.ac))+'</b><span>'+esc(leg.ac)+' · '+esc(leg.tail)+'</span></div></div>'+
-   '<div class="simActions"><button data-sim-leg="0" class="textBtn">'+(leg.parts>1?'查看同号全程':'查看航班详情')+icon('next')+'</button>'+
-   simAction('addToCrew','加入机组排班','crew')+simAction('simCalendar','导出日程','download')+'</div>'+
-   '<p class="simNote">按单段航程抽取，经停航班分段计入；起降时刻以北京时间展示，跨时区航段附列当地时间。</p>';
+   '<div class="simActions"><button data-sim-leg="0" class="textBtn">'+(leg.parts>1?tr('查看同号全程','View all legs'):tr('查看航班详情','Flight details'))+icon('next')+'</button>'+
+   simAction('addToCrew',tr('加入机组排班','Add to roster'),'crew')+simAction('simCalendar',tr('导出日程','Export calendar'),'download')+'</div>'+
+   '<p class="simNote">'+tr('按单段航程抽取，经停航班分段计入；起降时刻以北京时间展示，跨时区航段附列当地时间。',
+    'Each leg is picked separately, including those on flights with stops. Times are in Beijing time, with local times shown where they differ.')+'</p>';
  }
  function meter(name,amount,max){
   return '<div class="simMeter"><div><span>'+name+'</span><b>'+duration(amount)+'</b> / '+duration(max)+'</div>'+
@@ -141,21 +145,23 @@ function initSimulator(engine,details,closePop){
   const first=legs[0],last=legs.at(-1),h=record.history;
   const event=(time,label)=>'<div class="crewEvent">'+icon('clock')+hm(time)+'　'+esc(label)+'</div>';
   const rows=legs.map((leg,i)=>{
-   const wait=i?'<div class="crewTurn">'+esc(leg.from)+' 过站 '+duration(leg.dep-legs[i-1].arr)+'</div>':'';
+   const wait=i?'<div class="crewTurn">'+esc(leg.from)+tr(' 过站 ',' turnaround · ')+duration(leg.dep-legs[i-1].arr)+'</div>':'';
    const point=(code,time,index)=>'<span class="crewPoint"><b>'+hm(time)+'</b> '+esc(place(code))+localClock(leg,index)+'</span>';
-   return wait+'<div class="crewLeg"><input type="checkbox" data-done="'+i+'" aria-label="'+esc(leg.flight)+' 第'+(i+1)+'段已完成"'+(done.has(i)?' checked':'')+'>'+
+   return wait+'<div class="crewLeg"><input type="checkbox" data-done="'+i+'" aria-label="'+esc(leg.flight)+tr(' 第'+(i+1)+'段已完成',' leg '+(i+1)+' complete')+'"'+(done.has(i)?' checked':'')+'>'+
     '<button data-sim-leg="'+i+'"><span class="crewNumber">'+esc(leg.flight)+'<small>'+duration(leg.minutes)+'</small></span>'+
     point(leg.from,leg.dep,0)+icon('arrow')+point(leg.to,leg.arr,1)+icon('next')+'</button></div>';
   }).join('');
-  const total='飞行时间累计　本月 '+duration(h.monthFlight+flight)+' / 100小时　本年 '+duration(h.yearFlight+flight)+' / 900小时';
-  const fdp='飞行值勤累计　7 日 '+duration(h.weekDuty+duty)+' / 60小时　本月 '+duration(h.monthDuty+duty)+' / 210小时';
-  return '<div class="simHead"><h3>'+iso(first.day)+' · '+legs.length+' 段</h3><span>'+esc(model(first.ac))+' · '+esc(first.tail)+'</span></div>'+
-   '<div class="simMeters">'+meter('计划飞行',flight,limits.flight)+meter('飞行值勤期',duty,limits.duty)+'</div>'+
-   '<div class="crewTrack">'+event(report,station(first.from)+'报到 · 航前准备 60 分钟')+rows+
-   event(release,station(last.to)+'签退 · '+hm(end)+' 关车，航后讲评 30 分钟')+'</div>'+
-   '<div class="simActions"><span id="simProgress" role="status">已完成 '+done.size+' / '+legs.length+' 段</span>'+
-   simAction('simCalendar','导出日程','download')+'</div>'+
-   '<details class="simTotals"><summary>累计时限核对 · '+(Object.values(h).some(Boolean)?'含既往记录':'按零起算')+'</summary><p>'+total+'</p><p>'+fdp+'</p></details>';
+  const total=tr('飞行时间累计　本月 ','Flight time · Month ')+duration(h.monthFlight+flight)+
+   tr(' / 100小时　本年 ',' / 100 h · Year ')+duration(h.yearFlight+flight)+tr(' / 900小时',' / 900 h');
+  const fdp=tr('飞行值勤累计　7 日 ','Flight duty · 7 days ')+duration(h.weekDuty+duty)+
+   tr(' / 60小时　本月 ',' / 60 h · Month ')+duration(h.monthDuty+duty)+tr(' / 210小时',' / 210 h');
+  return '<div class="simHead"><h3>'+iso(first.day)+' · '+legCount(legs.length)+'</h3><span>'+esc(model(first.ac))+' · '+esc(first.tail)+'</span></div>'+
+   '<div class="simMeters">'+meter(tr('计划飞行','Flight time'),flight,limits.flight)+meter(tr('飞行值勤期','Flight duty'),duty,limits.duty)+'</div>'+
+   '<div class="crewTrack">'+event(report,station(first.from)+tr('报到 · 航前准备 60 分钟',' · Report for 60 min of preflight preparation'))+rows+
+   event(release,station(last.to)+tr('签退 · '+hm(end)+' 关车，航后讲评 30 分钟',' · Release after shutdown at '+hm(end)+' and a 30 min debrief'))+'</div>'+
+   '<div class="simActions"><span id="simProgress" role="status">'+progress(legs.length)+'</span>'+
+   simAction('simCalendar',tr('导出日程','Export calendar'),'download')+'</div>'+
+   '<details class="simTotals"><summary>'+tr('累计时限核对 · ','Cumulative limits · ')+(Object.values(h).some(Boolean)?tr('含既往记录','including prior hours'):tr('按零起算','no prior hours'))+'</summary><p>'+total+'</p><p>'+fdp+'</p></details>';
  }
 
  function saveCalendar(){
@@ -163,17 +169,17 @@ function initSimulator(engine,details,closePop){
   // departures. No events are added to the user's calendar by the page.
   const row=current().selected;
   const legs=view==='crew'?row.legs:[row];
-  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Flight Schedule Explorer//Simulator//CN'];
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Flight Schedule Explorer//Simulator//'+tr('CN','EN')];
   const stamp=d=>d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const utc=m=>stamp(new Date(dayDate(0).getTime()+(m-480)*60000));
   const created=stamp(new Date());
   function event(start,stop,id,title){
    lines.push('BEGIN:VEVENT','UID:'+id+'-'+utc(start)+'@schedule.example','DTSTAMP:'+created,
-    'DTSTART:'+utc(start),'DTEND:'+utc(stop),'SUMMARY:模拟飞行 '+title,'END:VEVENT');
+    'DTSTART:'+utc(start),'DTEND:'+utc(stop),'SUMMARY:'+tr('模拟飞行 ','Flight sim ')+title,'END:VEVENT');
   }
-  if(view==='crew')event(row.report,legs[0].dep,'brief-'+legs[0].flight,legs[0].from+' 航前报到');
+  if(view==='crew')event(row.report,legs[0].dep,'brief-'+legs[0].flight,legs[0].from+tr(' 航前报到',' · Report for duty'));
   for(const leg of legs)event(leg.dep,leg.arr,leg.flight+'-'+leg.seq,leg.flight+' '+leg.from+' → '+leg.to+' '+leg.tail);
-  if(view==='crew')event(row.end,row.release,'end-'+legs.at(-1).flight,legs.at(-1).to+' 航后讲评');
+  if(view==='crew')event(row.end,row.release,'end-'+legs.at(-1).flight,legs.at(-1).to+tr(' 航后讲评',' · Debrief'));
   lines.push('END:VCALENDAR','');
   const url=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));
   const a=document.createElement('a');
@@ -184,8 +190,8 @@ function initSimulator(engine,details,closePop){
   const selected=record.selected;
   $(record.button).querySelector('span').textContent=selected?record.again:record.action;
   panel.innerHTML=selected?(view==='random'?drawResult(selected,record):crewResult(selected,record)):empty(record);
-  $('simMessage').textContent=selected?(view==='random'?'抽中 '+legName(selected)+' '+place(selected.from)+' 至 '+place(selected.to):
-   '排班已生成，共 '+selected.legs.length+' 段，'+hm(selected.report)+' 报到'):panel.innerText;
+  $('simMessage').textContent=selected?(view==='random'?tr('抽中 ','Selected ')+legName(selected)+' '+place(selected.from)+tr(' 至 ',' to ')+place(selected.to):
+   tr('排班已生成，共 '+selected.legs.length+' 段，'+hm(selected.report)+' 报到','Roster ready, '+legCount(selected.legs.length)+', report at '+hm(selected.report))):panel.innerText;
  }
  // Keep the selected duty in this tab only. On reload reconstruct it from
  // current assignments and recheck the limits before showing any saved leg.
@@ -215,18 +221,39 @@ function initSimulator(engine,details,closePop){
   const result=crewOptions(day);
   const selected=result.choices?.find(p=>planId(p)===saved.id);
   if(!selected){
-   Object.assign(inputs.crew,{ready:true,error:result.error||'原保存班表与当前时刻或派机计划不一致，请重新生成。'});
+   Object.assign(inputs.crew,{ready:true,error:result.error||tr('原保存班表与当前时刻或派机计划不一致，请重新生成。','The saved roster no longer matches the timetable or aircraft assignments. Build a new roster.')});
    return;
   }
   selected.legs.forEach((_,i)=>{if(saved.done.includes(i))done.add(i)});
   Object.assign(inputs.crew,{ready:true,selected,history:result.history});
  }
- function run(generate){
+ // On a language change, rebuild the candidate list with the original
+ // window. A fresh draw can use the live clock again.
+ const savedDraw=languageState?.sim;
+ const drawControls=Array.from($('randomForm').querySelectorAll('input[id],select[id]'));
+ function saveDraw(){
+  if(!inputs.random.ready)return savedDraw||null;
+  const fields=Object.fromEntries(drawControls.map(el=>[el.id,el.value]));
+  const selected=inputs.random.selected;
+  return {fields,live,id:selected?legId(selected):null};
+ }
+ function restoreDraw(){
+  for(const el of drawControls){
+   const value=savedDraw.fields[el.id];
+   if(typeof value==='string')el.value=value;
+  }
+  $('drawRange').hidden=$('drawLength').value!=='custom';
+  live=savedDraw.live===true;
+  $('liveTime').setAttribute('aria-pressed',live);
+  run(false,savedDraw);
+ }
+ function run(generate,restore=null){
   const record=current();
-  if(view==='random'&&live)setLive(true);
+  if(view==='random'&&live&&!restore)setLive(true);
   const result=candidates();
   const pool=result.choices||[];
-  record.selected=generate?(view==='random'?sim:crew).pick(pool,record.selected):null;
+  if(restore?.id)record.selected=pool.find(leg=>legId(leg)===restore.id)||null;
+  else record.selected=generate?(view==='random'?sim:crew).pick(pool,record.selected):null;
   record.caption=result.caption;
   record.history=result.history;
   record.error=result.error;
@@ -240,7 +267,7 @@ function initSimulator(engine,details,closePop){
  function markAnchor(leg){
   anchor=leg;
   $('crewAnchor').hidden=!leg;
-  if(leg)$('crewAnchor').textContent='已锁定航段：'+legName(leg)+'　'+leg.from+' → '+leg.to+'　×';
+  if(leg)$('crewAnchor').textContent=tr('已锁定航段：','Pinned leg · ')+legName(leg)+'　'+leg.from+' → '+leg.to+'　×';
  }
  function openView(next){
   closePop();
@@ -258,7 +285,9 @@ function initSimulator(engine,details,closePop){
   $('simTitle').textContent=record.title;
   $('randomForm').hidden=next!=='random';
   $('crewForm').hidden=$('simRules').hidden=next!=='crew';
-  if(record.ready)render(record);else run(true);
+  if(record.ready)render(record);
+  else if(next==='random'&&savedDraw?.fields)restoreDraw();
+  else run(true);
  }
  function switchTo(next){
   const hash=next==='search'?($('mapMode').getAttribute('aria-pressed')==='true'?'#map':''):'#'+next;
@@ -306,7 +335,7 @@ function initSimulator(engine,details,closePop){
   const i=Number(e.target.dataset.done);
   if(e.target.checked)done.add(i);else done.delete(i);
   rememberCrew();
-  $('simProgress').textContent='已完成 '+done.size+' / '+current().selected.legs.length+' 段';
+  $('simProgress').textContent=progress(current().selected.legs.length);
  };
  panel.onclick=e=>{
   const button=e.target.closest('button');
@@ -342,4 +371,5 @@ function initSimulator(engine,details,closePop){
   }
  };
  route();
+ return saveDraw;
 }
