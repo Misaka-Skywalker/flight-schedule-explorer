@@ -97,6 +97,13 @@ def make_data(today: date | None = None) -> dict:
     round_trip(303, "DM-B02", "333", ["QBB", "QFF"], 645, [180], 90)
     round_trip(305, "DM-B03", "738", ["QBB", "QEE"], 1230, [150], 90, (1, 3, 5))
 
+    # Three stations send a jet to one hub. The returns advance one
+    # station per day, closing the circuit after three exchanges.
+    ports = ['QAA', 'QBB', 'QCC']
+    tails = [f'DM-C{i+1:02d}' for i in range(3)]
+    first = len(routes)
+    for j, base in enumerate(ports):
+        round_trip(401+2*j, tails[j], '223', [base, 'QDD'], 540+j*5, [60], 90)
     airframes = []
     for (tail, ac), duties in assignments.items():
         duties.sort()
@@ -107,6 +114,17 @@ def make_data(today: date | None = None) -> dict:
                 raise ValueError(f"{tail} has only {gap} minutes between duties")
             sequence.extend((index, day, minimum, gap))
         airframes.append([tail, ac, sequence])
+
+    splits, stations = [], []
+    for j, tail in enumerate(tails):
+        sequence = next(seq for registered, _, seq in airframes if registered == tail)
+        sequence.clear()
+        for d in range(35):
+            start = (j+d) % 3
+            end = (start+1) % 3
+            sequence.extend([first+start, d, 60, 90+(end-start)*5])
+            splits.append([first+end, d, tail, 2*d+1, 60, 1230 if d<34 else None])
+            stations.append([tail, d, ports[end], ports[end]])
 
     # Hand-drawn fictional islands. No cartographic data is required.
     geography = {
@@ -133,6 +151,7 @@ def make_data(today: date | None = None) -> dict:
         "routes": routes, "operations": operations, "connections": {},
         "calendar": {
             "epoch": epoch.isoformat(), "standardWeek": monday.isoformat(),
+            "splitReturns": splits, "stations": stations, "providers": dict(zip(tails, ports)),
             "flights": flights, "airframes": airframes, "sites": [], "bridges": [],
             "icao": {code: "X" + code for code in sorted(home)},
             "names": {code: row[0] + "机场" for code, row in STATIONS.items()},

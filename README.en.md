@@ -14,11 +14,12 @@ python3 build.py
 
 Open `dist/index.html` in a browser. Chinese is the default. Select **English** in the header to switch languages, or **中文** to switch back. For a direct link, use `index.html?lang=en` or `index.html?lang=zh`.
 
-The demo generates 54 flight numbers for 11 aircraft serving six fictional airports. The schedule covers the current week in Beijing and two weeks on either side. Rebuild the demo or select a sample date if your current date falls outside that window.
+The demo generates 60 flight numbers for 14 aircraft serving six fictional airports. The schedule covers the current week in Beijing and two weeks on either side. Rebuild the demo or select a sample date if your current date falls outside that window.
 
 | Try this | Steps |
 | --- | --- |
 | Trace an aircraft | Look up `DM101`, open the flight details and follow the next flight, `DM102`. Use the back button to return. |
+| Split dispatch | Look up `DM401` on any date: its paired return `DM402` is flown by another aircraft, while this aircraft's next flight is `DM404`. |
 | Check a stopover | Look up `DM301` and switch between local and Beijing time. |
 | Explore the map | Open the route map, search for `QAA` and select a route to see its flights. |
 | Pick a flight | By default, the draw covers departures one to two hours from now, using Beijing time. Filter by duration, aircraft type, origin or destination. |

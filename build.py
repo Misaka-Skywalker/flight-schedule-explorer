@@ -87,22 +87,49 @@ def check(data):
             pair_days.update(base_days)
         scheduled.update((index, day) for day in pair_days)
     assigned = set()
+    owner, lengths = {}, {}
     for tail, aircraft, trips in calendar["airframes"]:
         if not re.fullmatch("[A-Z0-9-]+", tail) or not tail.startswith(data["tailPrefix"]):
             raise ValueError(f"Invalid aircraft registration: {tail}")
         if not re.fullmatch("[A-Z0-9]+", aircraft) or len(trips) % 4:
             raise ValueError(f"Invalid aircraft or rotation for {tail}")
+        if tail in lengths:
+            raise ValueError("Duplicate aircraft registration")
+        lengths[tail] = len(trips)//4
         for i in range(0, len(trips), 4):
             index, day = trips[i:i + 2]
             if (type(index) is not int or type(day) is not int
                     or (index, day) not in scheduled or (index, day) in assigned):
                 raise ValueError(f"Invalid or duplicate assignment: {index}, {day}")
             assigned.add((index, day))
+            owner[index, day] = tail
+    splits = set()
+    last = {}
+    for index, day, tail, position, minimum, gap in calendar.get("splitReturns", []):
+        key = index, day
+        if (key not in assigned or tail not in lengths or owner[key] == tail or key in splits
+                or type(position) is not int or not last.get(tail, -1) < position <= lengths[tail]
+                or type(minimum) is not int or minimum < 0
+                or gap is not None and (type(gap) is not int or gap < minimum)
+                or data["routes"][index].get("group") == "TRANSFER"):
+            raise ValueError(f"Invalid split return: {key}")
+        splits.add(key)
+        lengths[tail] += 1
+        last[tail] = position
+    for tail, day, station, night in calendar.get("stations", []):
+        if (not isinstance(tail, str) or not re.fullmatch("[A-Z0-9-]+", tail)
+                or not tail.startswith(data["tailPrefix"]) or type(day) is not int
+                or station not in data["airports"] or not isinstance(night, str)):
+            raise ValueError("Invalid operating station")
+    for tail, base in calendar.get("providers", {}).items():
+        if (not isinstance(tail, str) or not re.fullmatch("[A-Z0-9-]+", tail)
+                or not tail.startswith(data["tailPrefix"]) or base not in data["airports"]):
+            raise ValueError("Invalid aircraft provider")
     # A nested trip inherits its feeder's airframe instead of a second assignment.
     nested = set()
     for domestic, day, international, start, gap_out, gap_back, minimum in calendar.get("bridges", []):
         key = (international, start)
-        if (domestic, day) not in assigned or key not in scheduled or key in assigned or key in nested:
+        if (domestic, day) in splits or (domestic, day) not in assigned or key not in scheduled or key in assigned or key in nested:
             raise ValueError(f"Invalid nested assignment: {key}")
         nested.add(key)
     missing = scheduled - assigned - nested

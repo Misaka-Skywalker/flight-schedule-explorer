@@ -2,7 +2,7 @@
 
 [简体中文](FORMAT.md) · **English** · [Quick start](README.en.md)
 
-Call `demo.make_data()` to get a complete Python dictionary you can serialize as JSON. The fictional dataset covers six airports, 11 aircraft and 27 round trips. The island outlines are schematic.
+Call `demo.make_data()` to get a complete Python dictionary you can serialize as JSON. The fictional dataset covers six airports, 14 aircraft and 30 round trips. The island outlines are schematic.
 
 The generator starts its five-week schedule two weeks before the Monday of the current week in Beijing. The last overnight return can depart on Monday of week six. To reproduce a fixed date, import `date` from `datetime` and call `make_data(date(2030, 1, 1))`.
 
@@ -104,6 +104,14 @@ Each `calendar.airframes` entry has the form `[registration, aircraft_type, sequ
 4. Minutes from return to the next departure. The final trip may use `null`.
 
 For example, if an aircraft only operates DM101/102 and DM103/104 on day 14, its entry is `["DM-A01", "32N", [0, 14, 60, 60, 1, 14, 60, null]]`. Update the indices whenever you reorder routes. Match both directions by assignment day. Assign each round trip to exactly one aircraft per outbound day. Match each arrival airport to the next departure airport, and check overnight gaps. Missing assignments stop the build. Nested trips inherit their aircraft from the outer trip via `calendar.bridges`. Use `[]` for `calendar.bridges` if there are no nested trips.
+
+The C fleet in the demo uses split dispatch: the outbound stays on one aircraft while its paired return is flown by another. Besides `airframes`, `calendar` accepts three optional fields, all empty by default:
+
+- `calendar.splitReturns`: each item is `[route_index, assignment_day, registration, position, minimum_turnaround, gap]`. The return of that route on that assignment day is flown by `registration` instead of the aircraft flying the outbound. The outbound must still have an `airframes` assignment for that day on a different aircraft, and `registration` must already appear in `airframes`. `position` is the zero-based index at which the return is inserted into `registration`'s sequence. Records for one registration are inserted in array order; `position` must strictly increase and must not exceed the current number of duties. The last two values have the same meaning as items 3 and 4 of the quadruples above; the final gap may be `null`. `TRANSFER` routes cannot use split returns, and one assignment cannot be used for both a split return and a nested `calendar.bridges` trip.
+- `calendar.stations`: each item is `[registration, assignment_day, station_at_day_end, midnight_position_beijing]`. The station must be an airport code in `airports`, and the last value is a string. The detail panel shows both as operating notes.
+- `calendar.providers`: an object mapping registrations to home base airport codes, shown as the provider base in the detail panel.
+
+Registrations in `stations` and `providers` must match the registration format and may belong to aircraft without any duties yet.
 
 ## Airports and map
 

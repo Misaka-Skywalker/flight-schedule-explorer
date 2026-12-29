@@ -80,7 +80,7 @@ Each database represents one season. If your system uses different names or colu
 | `service_days` | One variant per flight and local departure day. Store `local_day` as integer days relative to `epoch` |
 | `airframes`, `assignments` | Register each tail and aircraft type. Sequence its round trips chronologically. The assignment day is `base_day = local_day + base_offset`. Minimum turnaround and gap before the next assignment are in minutes. The final gap may be NULL |
 
-Route IDs are sorted into zero-based route positions and assignments are remapped accordingly. If using nested trips, indices in `calendar_json.bridges` must already refer to those positions. Extension JSON columns preserve optional fields such as station moves, land outlines, connection details and standard-week rotations. Keep the core timetable in the relational tables.
+Route IDs are sorted into zero-based route positions and assignments are remapped accordingly. If using nested trips, indices in `calendar_json.bridges` must already refer to those positions. Split-dispatch `splitReturns`, `stations` and `providers` are also kept in `calendar_json`, not in `assignments`; map their route indices and assignment days the same way. Extension JSON columns preserve optional fields such as station moves, land outlines, connection details and standard-week rotations. Keep the core timetable in the relational tables.
 
 Use the following query to check an overnight return. In the demo, DM306 leaves one local day after its assignment day.
 

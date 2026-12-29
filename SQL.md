@@ -80,7 +80,7 @@ Python 服务在一个只读事务中读取一致的时刻快照，数据库连�
 | `service_days` | 同一班号、同一当地出发日只允许一个时刻版本。`local_day` 是相对于 `epoch` 的整数天数 |
 | `airframes`、`assignments` | 机号和机型按单机登记。任务按每架飞机实际执行顺序编号。派机日 `base_day = local_day + base_offset`。任务后的最低过站和至下次任务的实际间隔单位为分钟，最后一次间隔可为 NULL |
 
-`route_id` 按升序转换为页面航线下标，`assignments` 同步映射。使用嵌套航段时，`calendar_json.bridges` 中的下标须对应排序后的零基位置。扩展 JSON 列保留其他数据，例如何时启用新机场、地图轮廓、联运信息和标准周轮转。不要将整份时刻表塞入这些列。
+`route_id` 按升序转换为页面航线下标，`assignments` 同步映射。使用嵌套航段时，`calendar_json.bridges` 中的下标须对应排序后的零基位置。分段派机的 `splitReturns`、`stations`、`providers` 也保存在 `calendar_json` 中，不写入 `assignments`；其中的航线下标和派机日按上述映射填写。扩展 JSON 列保留其他数据，例如何时启用新机场、地图轮廓、联运信息和标准周轮转。不要将整份时刻表塞入这些列。
 
 可用以下查询核对一条跨日返程。示例的 DM306 当地出发日比派机日晚一天。
 

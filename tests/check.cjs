@@ -10,7 +10,18 @@ const {engine, defaults, sim, makeCrew} = vm.runInNewContext(code.split('functio
   '\nconst engine = indexFlights(data); ({engine, defaults, sim:createSimFlights(engine), makeCrew:createSimCrew})', {data});
 const search = args => engine.selected({...defaults(), ...args});
 const day = engine.sampleStart;
-assert.equal(search({}).length, 54);
+assert.equal(search({}).length, 60);
+for(let d=0;d<35;d++){
+ const row=search({query:'DM401',date:d})[0];
+ const rot=engine.rotationRows(row,d)[0];
+ assert.ok(rot.split && rot.slot!==rot.partner);
+ const next=engine.flightNeighbor(row,rot,'next');
+ assert.equal(next.f.flight,'DM404');
+ assert.equal(next.gap,95);
+ assert.equal(rot.station[0],'QBB');
+ assert.equal(sim.legs(d).find(l=>l.flight==='DM404').tail,rot.slot);
+ assert.equal(sim.legs(d).find(l=>l.flight==='DM402').tail,rot.partner);
+}
 for (const query of ['DM101', 'dm 101', '101']) {
   const row = search({query, date:day});
   assert.equal(row.length, 1);

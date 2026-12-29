@@ -771,19 +771,29 @@ function indexFlights(data){
  const citySearch=code=>sectorNames.get(code)||clean(code);
  // Each packed dispatch is a rotation on one tail. The two nested pairs in
  // a domestic feeder and its international trip use the same assignment.
- const frames=calendar.airframes||[];
+ const frames=(calendar.airframes||[]).map(([tail,ac,seq])=>[tail,ac,seq.slice()]);
+ const frameIndex=new Map(frames.map(([t],k)=>[t,k]));
+ const returns=new Map(),splitKey=(index,d)=>index+'/'+d;
+ const stations=new Map((calendar.stations||[]).map(([t,d,s,o])=>[t+'/'+d,[s,o]]));
+ for(const [index,d,tail,pos,turn,gap] of calendar.splitReturns||[]){
+  const k=frameIndex.get(tail);
+  frames[k][2].splice(4*pos,0,index,d,turn,gap);
+  returns.set(splitKey(index,d),[k,4*pos]);
+ }
  const schedule=data.routes.map(()=>[]);
  const bridges=data.routes.map(()=>[]);
  for(let k=0;k<frames.length;k++){
   const seq=frames[k][2];
-  for(let i=0;i<seq.length;i+=4)schedule[seq[i]][seq[i+1]+1]=[k,i];
+  for(let i=0;i<seq.length;i+=4){
+   if(returns.get(splitKey(seq[i],seq[i+1]))?.[0]!==k)schedule[seq[i]][seq[i+1]+1]=[k,i];
+  }
  }
  for(const b of calendar.bridges||[]){
   const [dom,dd,intl,id]=b;
   bridges[dom][dd+1]=bridges[intl][id+1]=b;
   schedule[intl][id+1]=schedule[dom][dd+1];
  }
- const assigned=(f,d)=>schedule[f.index][d+1];
+ const assigned=(f,d)=>(f.back&&returns.get(splitKey(f.index,d)))||schedule[f.index][d+1];
  const frame=(f,d)=>frames[assigned(f,d)?.[0]];
  const actual=(f,date,v)=>date==null?f.ac:frame(f,date+v[3])?.[1]||f.ac;
  const market=c=>metroOf(c)||c;
@@ -821,6 +831,10 @@ function indexFlights(data){
   const [k,i]=dispatch,[slot,ac,seq]=frames[k];
   const b=bridges[r.index][baseDate+1];
   const out={slot,ac,baseDate,day:weekday(baseDate),turn:seq[i+2],bridge:b};
+  out.split=returns.has(splitKey(r.index,baseDate));
+  if(out.split)out.partner=frame({...r,back:!r.back},baseDate)?.[0];
+  out.provider=calendar.providers?.[slot];
+  out.station=stations.get(slot+'/'+baseDate);
   for(const side of ['prev','next']){
    const prev=side==='prev', j=i+(prev?-4:4);
    const nested=b&&b[2]===r.index;
@@ -838,6 +852,7 @@ function indexFlights(data){
    out[side+'_day']=weekday(base);
    out[side+'_slot']=slot;
    if(nested)out[side+'_back']=prev?0:1;
+   else if(returns.has(splitKey(seq[j],base)))out[side+'_back']=Number(returns.get(splitKey(seq[j],base))[0]===k);
   }
   return out;
  }
@@ -892,7 +907,7 @@ function indexFlights(data){
  function flightNeighbor(r,rotation,side){
   if(!rotation)return null;
   const prev=side==='prev';
-  if(r.group==='TRANSFER'||prev!==Boolean(r.back))return adjacent(r,rotation,side);
+  if(rotation.split||r.group==='TRANSFER'||prev!==Boolean(r.back))return adjacent(r,rotation,side);
   const {bridge,baseDate,slot}=rotation;
   if(bridge&&r.index===bridge[0]){
    const f=byFlight.get(segments(data.routes[bridge[2]].num)[r.back]);
@@ -1456,7 +1471,7 @@ function boot(){
   const op=operatingInfo(r,rotation.ac||r.ac);
   const neighbors={prev:flightNeighbor(r,rotation,'prev'),next:flightNeighbor(r,rotation,'next')};
   const feeder=r.scope==='domestic'&&rotation.bridge;
-  const separatePair=feeder||r.group==='TRANSFER';
+  const separatePair=rotation.split||feeder||r.group==='TRANSFER';
   const pair=separatePair?paired(r,calendarDay):null;
   const pairedLabel=r.back?tr('配对去程','Outbound'):tr('配对返程','Return');
   function stamp(leg,side,paired){
@@ -1502,8 +1517,10 @@ function boot(){
    r.dates.map(d=>'<option value="'+d+'"'+(d===calendarDay?' selected':'')+'>'+iso(d)+' '+dayPrefix+dayNames[weekday(d)]+'</option>').join('')+'</select></label>';
   const pairLink=separatePair?'<div class="pairLink"><button class="textBtn" id="reverse">'+icon('swap')+pairedLabel+' '+esc(r.other)+'</button>'+
    '<span>'+dateLabel(pair.day)+' · '+esc(pair.f.from)+' → '+esc(pair.f.to)+'</span>'+
-   (feeder?tr('中间执飞 ','Operates in between: ')+esc(data.routes[rotation.bridge[2]].num):tr('驻场调机','Positioning flight'))+'</div>':'';
-  const notes=[!dated?tr('标准周轮转仅列国际及地区航班，切换具体日期可查看单机实际派机。','Reference rotations cover international and regional flights only. Choose a date to view daily aircraft assignments.'):'',
+   (rotation.split?tr('异机接返 ','Other aircraft ')+esc(rotation.partner):feeder?tr('中间执飞 ','Operates in between: ')+esc(data.routes[rotation.bridge[2]].num):tr('驻场调机','Positioning flight'))+'</div>':'';
+  const notes=[rotation.provider?tr('派出基地 ','Provider ')+esc(rotation.provider):'',
+   rotation.station?tr('始发日末驻地 ','Station at end of base day ')+esc(rotation.station[0])+tr(' · 北京时间零点位置 ',' · Midnight location (Beijing) ')+esc(rotation.station[1]):'',
+   !dated?tr('标准周轮转仅列国际及地区航班，切换具体日期可查看单机实际派机。','Reference rotations cover international and regional flights only. Choose a date to view daily aircraft assignments.'):'',
    op.rest?tr('机组休息窗口 ','Crew rest window: ')+minText(op.rest):'',
   ].filter(Boolean);
   const ops='<section class="ops" aria-label="'+tr('航班接续','Aircraft rotation')+'"><div class="opmeta"><div class="slot"><strong>'+(dated?tr('单机轮转','Aircraft rotation'):tr('标准周轮转','Reference week'))+
