@@ -1,0 +1,57 @@
+// Test the JS embedded in a freshly built demo, without a browser.
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(process.argv[2] || 'dist/index.html', 'utf8');
+const data = JSON.parse(html.match(/<script id="payload" type="application\/json">(.+?)<\/script>/)[1]);
+const code = html.match(/<script>([\s\S]+?)<\/script>/)[1];
+new vm.Script(code);
+const {engine, defaults, sim, makeCrew} = vm.runInNewContext(code.split('function boot(){')[0]+
+  '\nconst engine = indexFlights(data); ({engine, defaults, sim:createSimFlights(engine), makeCrew:createSimCrew})', {data});
+const search = args => engine.selected({...defaults(), ...args});
+const day = engine.sampleStart;
+assert.equal(search({}).length, 54);
+for (const query of ['DM101', 'dm 101', '101']) {
+  const row = search({query, date:day});
+  assert.equal(row.length, 1);
+  const flight = row[0];
+  const rotation = engine.rotationRows(flight, day)[0];
+  assert.equal(rotation.slot, 'DM-A01');
+  const next = engine.flightNeighbor(flight, rotation, 'next');
+  assert.equal(next.f.flight, 'DM102');
+  assert.equal(next.gap, 60);
+}
+assert.equal(search({query:'DM-A01', date:day}).length, 6);
+assert.equal(search({from:'云湾', to:'QBB'}).length, search({from:'QAA', to:'松港'}).length);
+assert.equal(search({query:'DM306', date:day}).length, 0);
+assert.equal(search({query:'DM306', date:day+1}).length, 1);
+const sectors = sim.legs(day).filter(leg=>leg.flight==='DM301');
+assert.equal(sectors.length, 2);
+assert.equal(sectors[1].dep - sectors[0].arr, 60);
+assert.equal(sectors[1].minutes, 125);
+const now = new Date(engine.iso(day)+'T23:30:00+08:00');
+assert.equal(sim.now(now)+60, (day+1)*1440+30);
+const opts = {from:'云湾', aircraft:'32N', count:6};
+const crew = makeCrew(sim);
+const [plan] = crew.plans(day, opts);
+assert.equal(plan.flight, 360);
+assert.equal(plan.duty, 720);
+assert.equal(plan.report%1440, 310);
+assert.equal(plan.release%1440, 1060);
+assert.equal(crew.plans(day,{...opts,history:{weekDuty:2881}}).length,0);
+assert.equal(makeCrew(sim,['QBB']).plans(day,opts).length,0);
+for (let d=day;d<day+7;d++) {
+  const legs = sim.legs(d).concat(sim.legs(d+1));
+  for (let m=d*1440;m<(d+1)*1440;m++) {
+    assert(legs.some(leg=>leg.dep>=m+60 && leg.dep<m+120));
+  }
+  for (const p of crew.plans(d)) {
+    assert(p.duty<=p.limits.duty && p.flight<=p.limits.flight);
+    assert.equal(p.legs[0].from,p.legs.at(-1).to);
+    for (const [i,leg] of p.legs.entries()) {
+      assert.equal(leg.tail,p.legs[0].tail);
+      if(i) assert.equal(leg.from,p.legs[i-1].to);
+    }
+  }
+}
+console.log('Search, rotations, draws and crew rules passed');

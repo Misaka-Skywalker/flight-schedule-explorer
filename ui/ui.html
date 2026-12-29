@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#003e60">
+<title>Flight Schedule Explorer · 航班查询</title>
+<style>
+:root{
+ --teal:#006f70;--accent:#00877f;--mint:#e5f7f4;--label:#006a6c;--ink:#112f47;--mid:#354f62;
+ --muted:#526879;--paper:#fff;--page:#f4f8fa;--line:#dce6eb;--green:#087659;--border:#cbd9df;
+ --shadow:0 6px 18px #12385310,0 2px 4px #12385306;
+ font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+ font-variant-numeric:tabular-nums;color:var(--ink);background:var(--page);
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,ul,ol{margin:0}
+button,input,select{font:inherit;color:inherit;border:0;background:none;padding:0;min-width:0}
+button,select,summary{cursor:pointer}
+button{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{cursor:default;opacity:.45}
+button,select{transition:background .14s,color .14s,border-color .14s}
+:focus-visible{outline:3px solid #25a69c;outline-offset:2px}
+input:focus{outline:0}
+svg{width:18px;height:18px;flex:none;display:block}
+[hidden]{display:none!important}
+.sr{clip-path:inset(50%);width:1px;height:1px;overflow:hidden;position:absolute;white-space:nowrap}
+.skip{position:fixed;top:-100px;left:16px;background:white;padding:10px;z-index:10;color:var(--teal)}
+.skip:not(:focus){clip-path:inset(50%);pointer-events:none}
+.skip:focus{top:10px}
+.frame{max-width:1280px;padding:0 40px;margin:auto}
+.row,.between,.identity,.inputRow,.search,.filters,.tabs,.season,.daypick,.select,.daysteps,.pager,.pageButtons,.path,.flightTitle,.place,.journey,.dateLine{display:flex;align-items:center}
+.between,.pager,.dateLine{justify-content:space-between;gap:12px}
+header{position:relative;color:var(--ink);background:linear-gradient(110deg,#fff 21%,#f1fbfa 63%,#dceef6);border-top:4px solid #39b7af;border-bottom:1px solid var(--line)}
+.plume{position:absolute;right:0;top:0;height:100%;width:min(69%,940px);pointer-events:none}
+.frame.head{position:relative;padding-bottom:24px}
+.masthead{min-height:88px}
+h1{font-size:18px;font-weight:540;letter-spacing:.045em;border-left:1px solid #bfd6df;margin-left:24px;padding-left:24px}
+.season{gap:10px;color:#004285;font-size:13px;font-weight:500}
+.season svg{color:var(--label)}
+.season span{letter-spacing:.025em}
+.season span+span{font-size:13px;color:var(--mid)}
+.search{position:relative;background:white;color:var(--ink);padding:10px;border-radius:12px;box-shadow:0 4px 14px #17435f10,0 0 0 1px #cddfe3}
+.searchItem{min-width:0;flex:1 1 0;height:60px;position:relative;display:flex;flex-direction:column;justify-content:center;padding:0 20px;gap:4px;border-radius:7px}
+.searchItem:hover,.searchItem:focus-within{background:#f1faf9}
+.searchItem:focus-within{box-shadow:inset 0 0 0 2px #26aaa244}
+.searchItem+.searchItem:before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:var(--line)}
+.searchItem:focus-within:before,.searchItem:focus-within+.searchItem:before{visibility:hidden}
+.label{font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px;color:var(--muted)}
+.label svg{height:15px;width:15px}
+.inputRow{gap:6px;height:23px}
+.inputRow input,.dateBtn{width:100%;min-width:0;text-align:left;font-size:16px;font-weight:570;line-height:23px}
+.inputRow input::placeholder,.dateBtn.idle{font-size:15px;color:#647786;font-weight:400;opacity:1}
+.clearInput{color:var(--muted);border-radius:100%;background:#e5edf1;width:21px;height:21px;flex:none}
+.clearInput:hover{color:white;background:var(--teal)}
+.clearInput svg{width:13px;height:13px}
+#swap{color:var(--teal);border:1px solid #bedfdc;width:36px;height:36px;flex:none;border-radius:50%;margin:0 3px;background:white}
+#swap:hover{background:var(--mint);border-color:var(--accent)}
+#swap svg{width:20px;height:20px}
+.dateBtn{justify-content:space-between}
+.dateBtn svg{color:var(--muted);width:15px}
+.submit{background:var(--teal);color:#fff;font-weight:600;font-size:15px;height:54px;padding:0 26px;gap:9px;border-radius:7px;flex:none;margin-left:6px}
+.submit:hover{background:var(--accent)}
+/* The dropdowns are anchored to the input on larger screens. */
+.pop{position:absolute;top:calc(100% + 14px);left:0;min-width:100%;color:var(--ink);background:white;border-radius:12px;border:1px solid var(--line);box-shadow:0 10px 38px #173f5426,0 2px 8px #173f5410;z-index:10;padding:6px}
+.places{width:max(100%,296px);max-height:min(390px,57vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.places [role=option]{display:flex;align-items:center;gap:9px;padding:10px 12px;cursor:pointer;border-radius:7px}
+.places [role=option]:hover,.places [aria-selected=true]{background:var(--mint);color:var(--teal)}
+.places b{font-weight:620;min-width:38px;font-size:14px;letter-spacing:.03em;color:var(--teal)}
+.places small{margin-left:auto;color:var(--muted);font-size:12px}
+.places .notice{padding:15px 12px;color:var(--muted)}
+.calendar{width:330px;min-width:0;padding:14px}
+.calhead{font-weight:650;font-size:16px;margin-bottom:12px}
+.icon{width:34px;height:34px;border-radius:7px;flex:none}
+.icon:hover:enabled{background:var(--mint);color:var(--teal)}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px}
+.calgrid small{padding:2px 0 4px;color:var(--muted)}
+.calgrid button{border-radius:7px;height:38px;position:relative;font-weight:550}
+.calgrid button:enabled:hover{background:var(--mint);color:var(--teal)}
+.calgrid button[aria-pressed=true]{color:white;background:var(--teal)}
+.calgrid .runs:after{content:"";position:absolute;bottom:3px;left:50%;margin-left:-2px;background:var(--accent);width:4px;height:4px;border-radius:50%}
+.calgrid [aria-pressed=true].runs:after{background:white}
+.calfoot{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.calfoot span:before,.status:before{content:"";display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;margin:0 6px 2px 0}
+.calfoot button,.textBtn{color:var(--teal);font-weight:580}
+.calfoot button:hover,.textBtn:hover{text-decoration:underline;text-underline-offset:4px}
+main{padding-bottom:28px}
+.filters{gap:12px;flex-wrap:wrap;padding:16px 0}
+#advanced{flex-basis:100%;display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#moreFilters,#reset,#download{height:36px;font-size:13px;color:var(--mid);padding:0 8px;border-radius:6px}
+#moreFilters{margin-left:auto}
+#moreFilters b{font-size:12px;background:var(--teal);color:white;line-height:18px;min-width:18px;border-radius:10px}
+#moreFilters svg:last-child{width:14px}
+#moreFilters[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#moreFilters:hover,#moreFilters[aria-expanded=true],#reset:hover,#download:enabled:hover{color:var(--teal);background:var(--mint)}
+#reset svg,#download svg{width:16px;height:16px}
+#activeFilters{display:flex;flex-wrap:wrap;flex-basis:100%;gap:6px}
+#activeFilters button{background:var(--mint);border:1px solid #b8e3de;color:var(--label);padding:4px 10px;border-radius:6px;font-size:13px}
+#activeFilters svg{width:14px;height:14px}
+#scope button{padding-inline:14px}
+#days,#chosen{border-color:transparent;background:transparent}
+#days button[aria-pressed=true]{background:#d7efed;color:var(--label)}
+#days button:hover:not([aria-pressed=true]){background:#e7eef1;color:var(--ink)}
+.tabs,.select,.outline,.daysteps{height:38px;border:1px solid var(--border);background:white;border-radius:7px;color:var(--mid);font-size:13px;font-weight:500}
+.tabs{padding:3px;gap:2px}
+.tabs button{height:30px;min-width:32px;padding:0 8px;border-radius:5px}
+.tabs button:first-child{padding:0 14px}
+.tabs [aria-pressed=true]{background:var(--teal);color:white;font-weight:600}
+.tabs button[aria-pressed=false]:hover{background:var(--mint);color:var(--teal)}
+.daysteps{gap:9px}
+.daysteps b{color:var(--teal)}
+.select{position:relative;min-width:0}
+.select svg{width:15px;height:15px;position:absolute;right:10px;pointer-events:none;color:var(--muted)}
+select{appearance:none;width:100%;height:100%;padding:0 32px 0 13px;border-radius:inherit;text-overflow:ellipsis}
+.select.active{background:var(--mint);border-color:#7acdc4;color:var(--teal)}
+.select:hover,.outline:hover:enabled{color:var(--teal);border-color:#69bbb5}
+.outline{padding:0 13px;gap:7px}
+.outline svg{width:16px;height:16px}
+.board{background:white;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:12px}
+#destinations{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 0 14px;font-size:13px;color:var(--muted)}
+#destinations button{min-height:32px;border:1px solid var(--line);border-radius:16px;background:white;color:var(--mid);padding:4px 11px;gap:7px}
+#destinations button:hover,#destinations button[aria-pressed=true]{border-color:#7acdc4;background:var(--mint);color:var(--teal)}
+#destinations b{color:var(--teal);font-weight:600}
+.heading{padding:0 20px;gap:16px}
+.heading h2{font-weight:450;font-size:13px;color:var(--muted);white-space:nowrap;margin-right:auto}
+.heading h2 b{font-weight:600;color:var(--mid)}
+#viewMode{display:flex;align-items:stretch;gap:22px}
+#viewMode button{color:var(--muted);height:58px;font-weight:550;position:relative}
+#viewMode button[aria-pressed=true],#viewMode button:hover{color:var(--teal)}
+#viewMode button[aria-pressed=true]:after{content:"";height:3px;background:var(--accent);position:absolute;inset:auto 0 0}
+#viewMode svg{width:17px;height:17px}
+#download{width:auto}
+#mobileSort{display:flex;align-items:center;color:var(--mid);font-size:13px}
+#mobileSort .select{border:0;height:34px;color:inherit}
+#mobileSort .select select{padding:0 20px 0 0}
+#mobileSort .select svg{right:0;color:inherit}
+#order svg{width:16px;height:16px}
+.pattern,.tail{font-size:13px;font-weight:500;color:var(--mid)}
+.tail{font-size:13px;white-space:nowrap}
+.number .status,.routeTag{display:block;font-size:12px;margin-top:3px}
+.routeTag{color:var(--muted)}
+table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+th,td{text-align:left;padding:13px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:#f5f9fa;color:#51697b;font-weight:550;font-size:13px;padding-block:0;height:42px;position:sticky;top:0;z-index:2;white-space:nowrap;border-top:1px solid var(--line)}
+th button{height:40px;gap:4px}
+th button:hover,th .active{color:var(--teal)}
+th button svg{width:13px;height:13px;opacity:.72}
+th:first-child,td:first-child{padding-left:24px}
+th:last-child,td:last-child{padding-right:24px;text-align:right}
+th:nth-child(1){width:15%}
+th:nth-child(2),th:nth-child(4){width:14%}
+th:nth-child(3){width:14%}
+th:nth-child(5){width:20%}
+th:nth-child(6){width:15%}
+th:nth-child(7){width:8%}
+:is(th,td):nth-child(2){text-align:right}
+:is(th,td):nth-child(3){text-align:center}
+th:nth-child(2) button{flex-direction:row-reverse}
+td:nth-child(3){padding-inline:20px}
+th:nth-child(5),td:nth-child(5){padding-left:18px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr:focus-within{background:#f5fbfb}
+.flightno{font-size:16px;line-height:1.4;font-weight:680;letter-spacing:.02em;color:var(--teal)}
+.flightno:hover{text-decoration:underline;text-underline-offset:3px}
+.status{font-size:12px;color:var(--green);margin-top:3px;white-space:nowrap}
+.status:before{background:currentColor;width:6px;height:6px}
+.time{font-size:21px;letter-spacing:.01em;font-weight:630;line-height:1.28;white-space:nowrap}
+.clockRef{display:block;color:var(--muted);font-size:12px;line-height:1.5;font-weight:450;margin-top:2px}
+.clockRef sup{font-size:10px}
+.stopClocks{text-align:right}
+#content .stopClocks span{display:inline-block;white-space:nowrap}
+@media(max-width:480px){#content li{flex-wrap:wrap;gap:2px 8px}.stopClocks{text-align:left}}
+sup{color:var(--teal);font-size:.55em;margin-left:2px;font-weight:630;vertical-align:top}
+.city{color:var(--mid);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.code{font-size:12px;letter-spacing:.02em;color:var(--muted);white-space:nowrap}
+.city .code{margin-left:5px}
+.elapsed,.via{font-size:12px;color:var(--muted);line-height:1.4;display:block}
+.path{color:#006762;position:relative;height:14px;gap:5px}
+.path svg{width:16px;height:16px}
+.path:before,.path:after{content:"";height:1px;background:#ccdde2;flex:1}
+.via.stops{color:var(--teal);font-weight:550}
+.seasonal{font-size:12px;color:var(--muted);margin-top:3px}
+.model{font-weight:570;font-size:14px;line-height:1.5}
+.airframe .code{display:block;margin-top:3px}
+.more{color:var(--teal);font-size:13px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-weight:550}
+.more svg{width:15px;height:15px;transition:transform .14s}
+tr:hover .more svg{transform:translateX(3px)}
+.pager{border-top:1px solid var(--line);padding:12px 24px;font-size:13px;color:var(--muted)}
+.pageButtons{gap:4px}
+.pageButtons button{width:32px;height:32px;border-radius:6px;font-weight:550}
+.pageButtons [aria-current]{background:var(--mint);color:var(--teal);font-weight:680}
+.pageButtons span{padding:0 4px}
+.pageButtons button:hover:enabled{background:var(--mint);color:var(--teal)}
+.empty{text-align:center;padding:50px 14px;color:var(--muted)}
+.empty svg{margin:0 auto 12px;width:32px;height:32px;color:var(--teal)}
+.empty h3{font-size:17px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.empty button{margin-top:18px}
+#error,noscript{display:block;padding:20px;color:var(--teal)}
+footer{color:var(--muted);font-size:12px;line-height:1.7;padding:16px 0}
+dialog{border:0;border-radius:16px;box-shadow:0 22px 84px #240e2640;width:min(584px,100vw - 32px);max-width:none;max-height:calc(100dvh - 48px);padding:0;color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(10 36 54 / 42%)}
+body:has(dialog[open]){overflow:hidden}
+.dialogHead{position:sticky;top:0;background:white;padding:16px 24px;border-bottom:1px solid var(--line);z-index:1}
+.dialogHead h2{font-size:19px;letter-spacing:.01em;font-weight:640}
+#content{padding:20px 24px 24px;line-height:1.65}
+.flightTitle{gap:10px;flex-wrap:wrap}
+.flightTitle strong{font-size:17px;color:var(--teal)}
+.flightTitle .status{margin:0 0 0 auto}
+.flightTitle .model{font-size:13px;color:var(--mid)}
+.dateLine{font-size:13px;color:var(--mid);margin:16px 0}
+.journey{border-radius:10px;background:#f4f9fa;padding:18px;gap:12px;align-items:flex-start}
+.journey>div{flex:1;min-width:0}
+.journey>div:not(:nth-child(2)){display:flex;flex-direction:column}
+.journey .clockRef{order:1}
+.journey>div:nth-child(2){text-align:center;max-width:110px;margin-top:5px}
+.journey>div:last-child{text-align:right}
+.journey .time{font-size:27px}
+.journey .city{font-size:14px;font-weight:550}
+.journey .code{display:inline;margin-left:5px}
+.journey .path{height:19px}
+#content h3,summary{font-size:14px;font-weight:630;color:var(--ink);margin:16px 0 5px}
+#content p,#content li{color:var(--mid);font-size:13px}
+#content ol{list-style:none;padding:0}
+#content li{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;gap:12px}
+#content li b{font-weight:570;white-space:nowrap}
+#content details{padding-block:1px}
+#content summary{color:var(--teal)}
+#content .footnote{font-size:12px;margin-top:8px;color:var(--muted)}
+.actionRow{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;flex-wrap:wrap}
+.actionRow .textBtn svg{width:16px;height:16px}
+@media(max-width:1090px){
+ .frame{padding-inline:24px}.searchItem{padding-inline:12px}.submit{padding:0 18px}
+ .filters{gap:8px}.tabs{gap:1px}.tabs button{min-width:28px}.tabs button:first-child{padding:0 8px}
+ th:nth-child(5),td:nth-child(5){padding-left:8px}
+ td:nth-child(3){padding-inline:10px}
+ .heading,.pager{padding-inline:18px}
+ th:first-child,td:first-child{padding-left:18px}
+ th:last-child,td:last-child{padding-right:18px}
+ #download span{display:none}
+}
+@media(max-width:960px){
+ .frame{padding-inline:18px}
+ .masthead{min-height:76px}
+ .search{display:grid;grid-template-columns:1fr 1fr 48px 1fr 1fr;gap:4px;padding:8px}
+ .searchItem{height:52px;gap:2px}
+ #fromBox{grid-column:span 2}#toBox{grid-column:span 2}
+ #dateBox{grid-column:span 2}#queryBox{grid-column:span 2}
+ #dateBox:before{display:none}
+ #submit{height:48px;margin-left:0;padding-inline:12px}
+ .places{width:100%}
+ .filters{min-height:66px;padding-block:12px}
+ .heading{gap:10px;padding-inline:14px}
+ #viewMode{gap:14px}
+ #advanced{gap:8px}
+ .tail,.routeTag{font-size:12px}
+ .model{font-size:13px}.time{font-size:19px}
+ .more span{display:none}th:nth-child(7){width:5%}th:nth-child(5){width:21%}th:nth-child(6){width:16%}
+ .city .code{display:block;margin:0}
+}
+@media(max-width:839px){
+ .filters{gap:8px}
+ .tabs button{padding:0 6px}
+ #scope button{padding-inline:10px}
+ .select select{padding:0 24px 0 10px}
+ .select svg{right:6px}
+ .season span:first-of-type{display:none}
+}
+@media(max-width:767px){
+ .frame{padding-inline:14px}.frame.head{padding-bottom:16px}
+ h1{font-size:15px;margin-left:14px;padding-left:14px}
+ .masthead{min-height:68px}
+ .season{font-size:12px;gap:5px}.season svg{width:14px;height:14px}
+ .season span+span{font-size:11px}
+ .filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:12px 0;min-height:0}
+ #days,#chosen,#advanced,#activeFilters{grid-column:1/-1}
+ #days,#chosen{grid-row:2}
+ #chosen{justify-content:space-between}
+ #scope{justify-self:start}
+ #days button{flex:1;padding:0}
+ #days button:first-child{flex:1.5}
+ #advanced{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #reset span{display:none}
+ .heading{display:grid;grid-template-columns:auto minmax(0,1fr) auto;padding:0 14px 9px;gap:4px 12px}
+ #viewMode{gap:16px}
+ #viewMode button{height:46px}
+ #count{font-size:12px}
+ #download{grid-row:1;grid-column:3;justify-self:end;padding:0 5px}
+ #mobileSort{grid-row:2;grid-column:1;justify-self:start}
+ #zone{grid-row:2;grid-column:2/-1;justify-self:end}
+ #order{width:30px;height:30px}
+ table,tbody{display:block}
+ thead{display:none}
+ .schedule{display:grid;position:relative;grid-template-columns:1fr minmax(80px,.85fr) 1fr;gap:9px 8px;padding:14px 16px;border-top:1px solid var(--line)}
+ .schedule td,.schedule td:nth-child(n){display:block;border:0;padding:0;text-align:left}
+ .schedule .number:nth-child(1){grid-area:1/1/2/4;display:flex;align-items:center;justify-content:space-between;gap:10px}
+ .schedule .number .status,.number .routeTag{margin:0}
+ .schedule .number .routeTag{font-size:12px}
+ .operates .seasonal{display:inline;margin-left:8px}
+ .schedule .depart{grid-area:2/1}
+ .schedule .center:nth-child(3){grid-area:2/2;text-align:center;align-self:center}
+ .schedule .arrive:nth-child(4){grid-area:2/3;text-align:right}
+ .schedule .operates{grid-area:3/1/4/3;align-self:center}
+ .schedule .airframe{grid-area:1/1/2/4;align-self:center;justify-self:start;margin-left:83px;max-width:calc(100% - 176px);pointer-events:none}
+ .schedule .airframe .model{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .airframe .code{display:none}
+ .model{color:var(--mid);font-weight:480}
+ .schedule .action:nth-child(7){grid-area:3/3;justify-self:end;align-self:center}
+ .more span{display:inline}
+ .time{font-size:22px}
+ .city .code{margin-left:5px;display:inline}
+ .pager{padding:12px 14px;font-size:12px;flex-wrap:wrap}
+ .pageButtons{gap:2px}.pageButtons button{width:30px;height:30px}
+}
+@media(max-width:580px){
+ h1{font-size:14px;margin-left:10px;padding-left:10px}
+ .masthead .season{display:none}
+ .masthead{min-height:62px}
+ .label svg{display:none}
+ @media(max-width:390px){.internal{display:none}}
+ .search{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:4px 2px;padding:8px}
+ .searchItem{padding-inline:8px;height:53px;gap:2px}
+ #fromBox,#toBox,#dateBox,#queryBox{grid-column:span 1}
+ #queryBox{grid-column:span 2}
+ #swap{width:32px;height:32px;margin:0}
+ #swap svg{width:17px;height:17px}
+ #submit{grid-column:1/-1;height:39px;font-size:14px;margin-top:3px}
+ #submit svg{width:16px;height:16px}
+ .dateBtn.idle,.inputRow input::placeholder{font-size:14px}
+ .dateBtn{font-size:14px}
+ .inputRow{gap:2px}
+ .searchItem{position:relative}
+ .searchItem:has(.pop:not([hidden])){position:static}
+ .searchItem+.searchItem:before{display:none}
+ .pop{left:0;right:0;width:auto;top:calc(100% + 6px)}
+ .places,.calendar{max-height:min(386px,50dvh);overflow-y:auto;overscroll-behavior:contain}
+ .calendar{padding:10px}
+ .calgrid button{height:33px}
+ .filters{gap:6px}
+ #scope{justify-self:stretch}
+ #scope button{flex:auto;padding-inline:5px;font-size:12px}
+ #moreFilters,#reset{padding-inline:5px}
+ #moreFilters svg:last-child{display:none}
+ #moreFilters{font-size:12px}
+ #destinations{flex-wrap:nowrap;overflow:auto;font-size:12px;scrollbar-width:thin;padding-bottom:10px}
+ #destinations>span{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+ #viewMode{gap:13px}
+ #viewMode button{font-size:13px}
+ #viewMode svg{width:15px;height:15px}
+ #mobileSort .select select{width:84px}
+ .dateLine{flex-wrap:wrap;gap:6px}
+ .select select{font-size:12px;padding:0 20px 0 7px}
+ .select svg{width:13px;right:5px}
+ .tabs button{min-width:0}
+ .airframe .model{font-size:12px}
+ .pager{justify-content:center}.pager>span{display:none}
+ .city .code{margin:0;display:block}
+ .seasonal{font-size:11px}
+ .dialogHead{padding:13px 16px}
+ .dialogHead h2{font-size:17px}
+ #content{padding:16px}
+ .journey{padding:12px;gap:7px}
+ .journey .time{font-size:21px}
+ .journey .city{font-size:13px}
+ .journey>div:nth-child(2){margin-top:0;max-width:86px}
+ dialog{width:100vw;max-height:93dvh;margin:auto 0 0;border-radius:16px 16px 0 0}
+}
+@media(max-width:405px){
+ .filters{gap:6px}
+ #reset{width:32px}
+ #viewMode svg{display:none}
+ .heading{gap:4px 10px;padding-inline:12px}
+ .schedule .airframe{margin-left:78px;max-width:calc(100% - 164px)}
+ .schedule{padding-inline:13px;column-gap:4px;grid-template-columns:1fr 88px 1fr}
+ .time{font-size:20px}
+ .dateBtn svg{display:none}
+ .dateBtn{font-size:13px;letter-spacing:-.01em}
+ #queryBox{padding-left:11px}
+}
+@media(max-width:360px){
+ .frame{padding-inline:9px}
+ #scope button,#days button{padding-inline:3px}
+ #moreFilters svg{display:none}
+ #moreFilters{gap:3px;padding:0 3px}
+ #days button:first-child{padding:0}
+ #viewMode{gap:10px}
+ #zone button,#zone button:first-child{font-size:11px;padding-inline:4px}
+ .schedule .number .routeTag{font-size:11px}
+ #mobileSort .select select{width:80px}
+
+ .journey .time{font-size:19px}
+ .flightno{font-size:14px}
+ .schedule .airframe{margin-left:68px}.airframe .model{font-size:11px}
+ .flightTitle{gap:6px}
+ .inputRow input::placeholder{font-size:13px}
+ .dateBtn{font-size:13px}
+ .journey>div:nth-child(2){max-width:78px}
+}
+.internal{margin-left:12px;color:var(--label);font-size:12px;letter-spacing:.06em;font-weight:500;background:#ddf5f2;padding:3px 8px;border-radius:5px}
+.zone{height:33px;gap:0;padding:2px}
+.zone button,.zone button:first-child{min-width:0;font-size:12px;height:27px;padding:0 12px;flex:1;line-height:1.3}
+dialog{width:min(688px,100vw - 32px)}
+.dialogHead{gap:10px;padding-block:12px}
+.dialogHead h2{font-size:17px}
+.dialogHead .zone{margin-left:auto}
+#content{padding-block:16px}
+.dateLine{margin:10px 0}
+.journey{padding-block:12px}
+.ops{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.opmeta,.slot,.pickDate,.pairLink,.opdays,.interval{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.opmeta{justify-content:space-between;gap:8px}
+.slot strong{font-weight:640;font-size:15px}
+.slot span{font-size:13px;font-weight:560;color:var(--teal);letter-spacing:.02em}
+.pickDate,.opdays,.pairLink{font-size:12px;color:var(--muted)}
+.pickDate{gap:8px}
+.rideDate{appearance:auto;width:auto;height:34px;padding:4px 7px;border:1px solid var(--border);background:white;color:var(--ink);font-size:13px;border-radius:6px}
+.stationBase,.frequency{font-size:12px;color:var(--muted)}
+.opdays{gap:4px}
+.opdays button{border-radius:5px;width:30px;height:28px;background:var(--page);color:var(--mid)}
+.opdays:not(:has(button:nth-child(4))) button{width:38px}
+.opdays button[aria-pressed=true]{background:var(--teal);color:white}
+.opdays button:hover{box-shadow:inset 0 0 0 1px var(--teal)}
+.edges{margin:8px 0 0;padding-left:20px;position:relative;line-height:1.4}
+.edges:before{content:"";position:absolute;inset:28px auto 28px 6px;width:2px;background:var(--line)}
+.legRow{position:relative;text-align:left;display:grid;width:100%;grid-template-columns:112px minmax(0,1fr) 52px minmax(0,1fr) 80px;
+ align-items:center;gap:6px;padding:9px 10px;border-radius:7px;min-height:56px;white-space:normal;font-size:13px}
+.legRow:before{content:"";position:absolute;left:-18px;top:calc(50% - 5px);width:6px;height:6px;border-radius:50%;background:white;border:2px solid #87a4b0;box-shadow:0 0 0 3px white}
+.legRow.current{background:var(--mint)}
+.legRow.current:before{background:var(--teal);border-color:var(--teal);box-shadow:0 0 0 3px #cbefea}
+button.edge:hover,button.edge:focus-visible{background:#f1f7fa}
+button.edge:hover strong{text-decoration:underline;text-underline-offset:3px}
+.legMeta{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}
+.legMeta strong{font-size:15px;letter-spacing:.015em;color:var(--teal)}
+.legType{color:var(--mid);font-size:12px;font-weight:540}
+.current .legType,.current strong{color:var(--ink);font-weight:660}
+.legRow small{font-size:12px;color:var(--muted);white-space:nowrap}
+.legMeta small{flex-basis:100%}
+.legMeta .mobilePair{display:none}
+.legEnd{display:grid;gap:2px;overflow-wrap:anywhere}
+.legEnd:nth-child(4){text-align:right}
+.legEnd small{font-size:11px}
+.legClock{font-weight:620;font-size:15px;white-space:nowrap}
+.legClock .clockRef{display:inline-block;margin:0 0 0 6px}
+.legArrow{color:var(--muted);display:grid;justify-items:center}
+.legArrow small{font-size:11px;white-space:normal;text-align:center}
+.legMore{display:flex;align-items:center;justify-content:flex-end;color:var(--teal);gap:3px}
+.legMore svg{width:15px;height:15px}
+.legMore small{font-size:11px;color:inherit;white-space:normal;overflow-wrap:anywhere}
+.noLeg{display:flex;justify-content:flex-start;color:var(--muted);gap:12px;font-size:12px}
+.interval{padding:6px 10px;font-size:12px;color:var(--muted)}
+.interval span{white-space:nowrap}
+.interval span+span{border-left:1px solid var(--border);padding-left:12px}
+.interval svg{width:14px;height:14px;margin-right:-6px}
+.interval b{font-weight:590;color:var(--mid)}
+.slack{color:var(--green);font-weight:550}
+.slack.tight{color:#985009}
+.pairLink{padding:8px 10px;background:var(--page);border-radius:6px;margin-top:8px}
+.pairLink svg{width:15px;height:15px}
+#content h3,summary{margin-top:12px}
+#content .opInfo summary{font-size:13px;font-weight:530;margin-bottom:0}
+#content .opInfo p{margin-top:4px;overflow-wrap:anywhere}
+#content .footnote{margin-top:6px}
+#content .actionRow{margin-top:12px;padding-top:12px}
+@media(max-width:650px){
+ .legRow{grid-template-columns:104px minmax(0,1fr) 36px minmax(0,1fr) 72px}
+ .legClock .clockRef{display:block;margin:0}
+}
+@media(max-width:580px){
+ .opdays{gap:3px}
+ .opdays:has(button:nth-child(3)){justify-content:flex-end}
+ .opdays:has(button:nth-child(4)){flex-basis:100%;justify-content:space-between}
+ .opdays button{flex:auto;max-width:50px}
+ .opmeta{gap:4px}
+ .slot{gap:6px}
+ .slot strong{font-size:14px}
+ .stationBase{font-size:11px}
+ .flightTitle .status{display:none}
+ .flightTitle .model{font-size:12px}
+ .pickDate{gap:5px}
+ .rideDate{padding-inline:5px}
+ .dateLine{gap:6px 4px}
+ .journey .code{display:inline;margin-left:4px}
+ .edges{padding-left:16px}
+ .legRow{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:5px;padding:8px;min-height:48px}
+ .legRow:before{left:-14px;top:14px}
+ .edges:before{top:19px;bottom:22px}
+ .legRow:last-child:after{content:"";position:absolute;top:26px;bottom:0;left:-12px;width:6px;background:var(--paper)}
+ .legMeta{grid-column:1/-1;gap:6px;padding-right:16px}
+ .legMeta small{flex-basis:auto;margin-left:auto}
+ .legMore{position:absolute;right:6px;top:11px}
+ .legMore small{display:none}
+ .legMeta .mobilePair{display:inline;font-size:11px;flex:none;margin:0;color:var(--teal)}
+ .legEnd{font-size:12px;gap:1px}
+ .legClock{font-size:14px}
+ .legClock .clockRef{display:inline-block;margin-left:5px}
+ .legClock .clockRef sup{font-size:8px}
+ .interval{gap:4px 8px;padding:8px}
+ .interval span+span{padding-left:8px}
+ .interval svg{display:none}
+ .noLeg{min-height:38px}
+}
+@media(max-width:375px){
+ .interval{font-size:11px;gap:3px 6px;padding-inline:4px}
+ .legMeta .mobilePair{font-size:10px}
+ .interval span+span{padding-left:6px}
+ .turnSite{display:none}
+ .legClock .clockRef{display:block;margin-left:0}
+ .legRow{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)}
+}
+@media(max-width:767px){
+ .zone button,.zone button:first-child{padding-inline:8px}
+}
+@media(max-width:580px){
+ dialog{width:100vw}
+ .dialogHead{flex-wrap:wrap;gap:4px}
+ .dialogHead h2{font-size:16px;max-width:calc(100% - 44px)}
+ .dialogHead:has(#detailBack:not([hidden])) h2{max-width:calc(100% - 80px)}
+ .dialogHead .zone{order:3;margin:4px 0 0}
+}
+@media(max-width:405px){
+ .zone button,.zone button:first-child{padding-inline:6px}
+}
+.airframe .model,.airframe .code,.flightTitle .model{overflow-wrap:anywhere;white-space:normal}
+__ATLAS_STYLE__
+__SIM_STYLE__
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.masthead h1{margin:0;padding:0;border:none;font-size:clamp(16px,1.9vw,23px);color:var(--teal);letter-spacing:-.02em;line-height:1.4}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+ <defs>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M8 14h1m5 0h1M8 17h1"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="m2 5 3 1 3 4 5-1-5-7 3 0 7 7 3 0c3.6 0 3.6 4 0 4l-3 0-7 7H8l5-7-5-1-3 4-3 1 2-6z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-depart" viewBox="0 0 24 24"><path d="M3 21h18M3 10l3-1 3 2 4-1-6-6 3-1 8 5 2-.5c3-1 4 2 1 3l-13 5c-2 .7-3 .1-4-2z"/></symbol>
+  <symbol id="i-arrive" viewBox="0 0 24 24"><path d="M3 21h18M4 4l2 1 1 4 5 1V3l3 1 2 8 3 1c3 1 2 4-1 3L4 12c-1-.3-2-2-1-4z"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-5-5 5 5-5 5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-dropdown" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m5-5-5 5-5-5M3 16v4h18v-4"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3"/></symbol>
+  <symbol id="i-crew" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="m8 4 4 4H4zM8 20l4-4H4z" transform="translate(4)" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 9h18M3 15h18"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3.2"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M4 4l5 5m6 6 5 5m0-16-5 5M9 15l-5 5"/></symbol>
+ </defs>
+</svg>
+<a class="skip" href="#results">跳到查询结果</a>
+<header>
+ <svg class="plume" viewBox="0 0 920 192" preserveAspectRatio="none" fill="none" aria-hidden="true">
+  <path d="M0 192C430 155 532 -97 960 15M78 207C470 174 563 -68 940 21M169 213C540 166 596 -38 950 27M316 206C615 146 643 -2 950 33M530 185C703 111 716 32 939 43" stroke="#3caea9" stroke-opacity=".17"/>
+  <path d="M593 196C722 121 758 57 950 47L950 56C793 60 737 125 593 196Z" fill="#3793bb" fill-opacity=".08"/>
+ </svg>
+ <div class="frame head">
+  <div class="masthead between">
+   <div class="identity">
+    <h1>Flight Schedule Explorer</h1>
+   </div>
+   <nav class="workspace" aria-label="工作区">
+    <button data-view="search" aria-pressed="true"><i data-icon="search"></i>航班查询</button>
+    <button data-view="random" aria-pressed="false"><i data-icon="dice"></i>随机选飞</button>
+    <button data-view="crew" aria-pressed="false"><i data-icon="crew"></i>机组排班</button>
+   </nav>
+   <div class="season"><i data-icon="calendar"></i><span>航季</span><span id="seasonRange"></span></div>
+  </div>
+  <form class="search" role="search" autocomplete="off">
+   <div class="searchItem" id="fromBox">
+    <label class="label" for="from"><i data-icon="depart"></i>出发地</label>
+    <div class="inputRow">
+     <input id="from" role="combobox" aria-controls="fromList" aria-expanded="false" aria-autocomplete="list" placeholder="城市或机场" spellcheck="false">
+     <button class="clearInput" type="button" aria-label="清除出发地" data-clear="from" hidden><i data-icon="close"></i></button>
+    </div>
+    <div class="places pop" role="listbox" id="fromList" aria-label="出发地" hidden></div>
+   </div>
+   <button type="button" id="swap" title="互换出发地和目的地" aria-label="互换出发地和目的地"><i data-icon="swap"></i></button>
+   <div class="searchItem" id="toBox">
+    <label class="label" for="to"><i data-icon="arrive"></i>目的地</label>
+    <div class="inputRow">
+     <input id="to" role="combobox" aria-controls="toList" aria-expanded="false" aria-autocomplete="list" placeholder="城市或机场" spellcheck="false">
+     <button class="clearInput" type="button" aria-label="清除目的地" data-clear="to" hidden><i data-icon="close"></i></button>
+    </div>
+    <div class="places pop" role="listbox" id="toList" aria-label="目的地" hidden></div>
+   </div>
+   <div class="searchItem" id="dateBox">
+    <label class="label" for="dateBtn"><i data-icon="calendar"></i>出发日期（当地）</label>
+    <div class="inputRow">
+     <button type="button" class="dateBtn idle" id="dateBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="calendar">不限日期<i data-icon="dropdown"></i></button>
+     <button class="clearInput" type="button" aria-label="清除日期" data-clear="date" hidden><i data-icon="close"></i></button>
+    </div>
+    <div class="calendar pop" role="dialog" id="calendar" aria-label="按出发地当地日期选择" hidden></div>
+   </div>
+   <div class="searchItem" id="queryBox">
+    <label for="query" class="label"><i data-icon="plane"></i>航班号或机号</label>
+    <div class="inputRow">
+     <input id="query" placeholder="班号、机号或关键词" spellcheck="false">
+     <button class="clearInput" type="button" aria-label="清除关键词" data-clear="query" hidden><i data-icon="close"></i></button>
+    </div>
+   </div>
+   <button class="submit" type="submit" id="submit"><i data-icon="search"></i>查询航班</button>
+  </form>
+ </div>
+</header>
+<main class="frame" id="queryPage">
+ <noscript>请启用 JavaScript 以查询航班。</noscript>
+ <div id="error" role="alert" hidden>未能加载航班时刻数据，请刷新或重新打开查询页。</div>
+ <div class="filters" role="group" aria-label="筛选航班">
+  <div class="tabs" id="scope" role="group" aria-label="航线范围">
+   <button data-scope="all">全网</button><button data-scope="domestic">国内</button><button data-scope="international">国际及地区</button>
+  </div>
+  <div id="days" class="tabs" role="group" aria-label="出发星期"></div>
+  <div class="daysteps" id="chosen" hidden>
+   <button type="button" class="icon" id="earlier" aria-label="前一天"><i data-icon="prev"></i></button>
+   <b id="dateLabel"></b>
+   <button type="button" class="icon" id="later" aria-label="后一天"><i data-icon="next"></i></button>
+   <button class="textBtn" data-clear="date" style="margin-right:10px">不限日期</button>
+  </div>
+  <button id="moreFilters" aria-expanded="false" aria-controls="advanced"><i data-icon="filter"></i><span>更多筛选</span><b hidden></b><i data-icon="dropdown"></i></button>
+  <button id="reset" aria-label="重置全部条件" title="重置全部条件"><i data-icon="reset"></i><span>重置</span></button>
+  <div id="advanced" hidden>
+  <div class="select" id="baseBox"><select id="base" aria-label="所属基地或站点"></select><i data-icon="dropdown"></i></div>
+  <div class="select" id="timeBox"><select id="time" aria-label="起飞时段">
+   <option value="">起飞时段</option><option value="0">00–06 时</option><option value="1">06–12 时</option>
+   <option value="2">12–18 时</option><option value="3">18–24 时</option>
+  </select><i data-icon="dropdown"></i></div>
+  <div class="select"><select id="stops" aria-label="是否经停">
+   <option value="">直飞及经停</option><option value="direct">仅直飞</option><option value="via">仅经停</option>
+  </select><i data-icon="dropdown"></i></div>
+  <div class="select" id="models"><select id="aircraft" aria-label="机型"></select><i data-icon="dropdown"></i></div>
+  </div>
+  <div id="activeFilters" aria-label="已选筛选条件" hidden></div>
+ </div>
+ <nav id="destinations" aria-label="按目的地筛选航班" hidden></nav>
+ <section class="board" aria-labelledby="count" tabindex="-1" id="results">
+  <div class="between heading">
+   <div id="viewMode" role="group" aria-label="查询视图">
+    <button id="listMode" aria-pressed="true" aria-controls="flightList"><i data-icon="list"></i>航班列表</button>
+    <button id="mapMode" aria-pressed="false" aria-controls="atlas"><i data-icon="map"></i>航线图</button>
+   </div>
+   <h2 id="count" role="status" aria-live="polite"></h2>
+   <div id="mobileSort">
+    <div class="select"><select id="sort" aria-label="排序"></select><i data-icon="dropdown"></i></div>
+    <button id="order" class="icon" title="切换排序方向" aria-label="切换排序方向"></button>
+   </div>
+   <div class="tabs zone" id="zone" role="group" aria-label="时刻显示"><button data-zone="local">当地时间</button><button data-zone="bj">北京时间</button></div>
+   <button id="download" class="icon" title="导出当前查询结果为 CSV" aria-label="导出当前查询结果为 CSV"><i data-icon="download"></i><span>导出 CSV</span></button>
+  </div>
+  __ATLAS_PANEL__
+  <table id="flightList" aria-labelledby="count"><thead id="head"></thead><tbody id="body"></tbody></table>
+  <div id="empty" class="empty" hidden>
+   <i data-icon="search"></i>
+   <h3>未找到符合条件的航班</h3>
+   <p id="suggestion">请调整出发地、目的地、日期或筛选条件后重试。</p>
+   <button class="outline" id="clear">清除筛选</button>
+  </div>
+  <div class="pager" id="pager">
+   <span id="range"></span>
+   <nav class="pageButtons" id="pages" aria-label="查询结果翻页"></nav>
+  </div>
+ </section>
+ <footer>日期与班期以始发机场当地日历为准，起飞时段按当前所选时区筛选；跨日标记（+1、+2、−1）均相对始发机场当地起飞日计。</footer>
+</main>
+__SIM_PANEL__
+<dialog id="drawer" aria-labelledby="dialogTitle">
+ <div class="dialogHead between">
+  <button class="icon" id="detailBack" hidden aria-label="返回上一班详情"><i data-icon="prev"></i></button>
+  <h2 id="dialogTitle" aria-live="polite">航班详情</h2>
+  <div class="tabs zone" id="detailZone" role="group" aria-label="运行时刻显示"><button data-zone="local">当地时间</button><button data-zone="bj">北京时间</button></div>
+  <button class="icon" id="close" autofocus aria-label="关闭详情"><i data-icon="close"></i></button>
+ </div>
+ <div id="content"></div>
+</dialog>
+<script id="payload" type="application/json">__NETWORK_JSON__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=(key)=>'<svg aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" viewBox="0 0 24 24"><use href="#i-'+key+'"/></svg>';
+const option=(key,name)=>'<option value="'+esc(key)+'">'+esc(name)+'</option>';
+const dayNames=['全周','一','二','三','四','五','六','日'];
+const models={
+ '19N':'A319neo','21N':'A321neo','7M9':'B737 MAX 9','909':'C909','919S':'C919 STD','919E':'C919 ER',
+ 'CJ7':'CRJ700','E75':'E175','952':'E195-E2',
+ '221':'A220-100','223':'A220-300','319':'A319','320':'A320','32N':'A320neo','321':'A321','211':'A321neo',
+ '3NX':'A321neo','3NY':'A321XLR','21X':'A321XLR','332':'A330-200','333':'A330-300','33N':'A330-900',
+ '333/33N':'A330-300 / 900','338':'A330-800','359':'A350-900','39L':'A350-900ULR','35K':'A350-1000',
+ '343':'A340-300','346':'A340-600','744':'B747-400',
+ '380':'A380-800','738':'B737-800','38M':'B737 MAX 8','7M8':'B737 MAX 8','748':'B747-8','772':'B777-200ER',
+ '77W':'B777-300ER','788':'B787-8','789':'B787-9','78X':'B787-10'
+};
+const model=ac=>ac.split(',').map(c=>models[c]||c).join(' / ');
+const types=ac=>ac.split(/[,/]/);
+const wideTypes=new Set('332 333 33N 338 343 346 359 35K 39L 380 744 748 772 77W 788 789 78X'.split(' '));
+const bodyLabel=ac=>[...new Set(types(ac).map(t=>wideTypes.has(t)?'宽体':'窄体'))].join(' / ');
+const matchesAssigned=(actual,requested)=>requested==='wide'?wideTypes.has(actual):requested==='narrow'?!wideTypes.has(actual):
+ actual===requested;
+function operatingInfo(f,ac){
+ return {...f.op,ac};
+}
+const scopeLabel=r=>r.internationalDomestic?'国际航班国内段':r.scope==='domestic'?'国内':'国际及地区';
+const names={};
+const fmtTime=s=>esc(s).replace(/([+-]\d+)$/,'<sup>$1</sup>');
+// Both clocks share the same local departure date, including day offsets.
+function clockRef(variant,zone,start,end=start,stop=false){
+ const [local,,bj]=variant;
+ if(local.at(start)===bj.at(start)&&local.at(end)===bj.at(end))return '';
+ const [name,ref]=zone==='bj'?['当地',local]:['北京',bj];
+ const range=start===end?'':(stop?' 到达 · ':' – ')+fmtTime(ref.at(end))+(stop?' 起飞':'');
+ return '<small class="clockRef">'+name+' '+fmtTime(ref.at(start))+range+'</small>';
+}
+const duration=mins=>(mins>=60?Math.floor(mins/60)+'小时':'')+(mins%60?mins%60+'分':'');
+const minute=s=>Number(s.slice(0,2))*60+Number(s.slice(2,4));
+const csv=v=>'"'+String(v??'').replace(/^(?=[=+@\-\t\r])/,"'").replace(/"/g,'""')+'"';
+const clean=s=>String(s||'').normalize('NFKC').trim().toLowerCase().replace(/\b([a-z]{2})\s+(?=\d)/g,'$1');
+const terms=s=>clean(s).split(/\s+/).filter(Boolean);
+const allows=(keys,text)=>keys.every(k=>text.includes(k));
+const byText=new Intl.Collator('zh-CN',{numeric:true});
+const columns=[['航班号','flight'],['起飞','start'],['表定时长','elapsed'],['到达','end'],['每周班期','week'],['机型','aircraft'],['','']];
+const isoDay=86400000;
+const metros={};
+const metroOf=code=>Object.keys(metros).find(city=>metros[city].includes(code));
+const airportAliases={};
+const countPeriod=s=>s.date!=null?'当日':s.weekday?'标准周 · 周'+dayNames[s.weekday]:'标准周';
+const defaults=()=>({scope:'all',from:'',to:'',query:'',zone:'local',base:'',date:null,weekday:0,aircraft:'',time:'',stops:'',sort:'volume',asc:-1,page:1});
+function indexFlights(data){
+ const {airports,calendar,connections,operations,carrier,tailPrefix}=data;
+ const segments=s=>s?s.split('/').map(n=>n.startsWith(carrier)?n:carrier+n):[];
+ const prefix=carrier.toLowerCase();
+ const epoch=Date.parse(calendar.epoch+'T00:00:00Z');
+ const dayDate=n=>new Date(epoch+n*isoDay);
+ const iso=n=>dayDate(n).toISOString().slice(0,10);
+ const indexOfDate=d=>Math.round((d-epoch)/isoDay);
+ const weekday=n=>dayDate(n).getUTCDay()||7;
+ const pretty=n=>{const d=dayDate(n);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日'};
+ const dateLabel=n=>pretty(n)+' 周'+dayNames[weekday(n)];
+ const station=code=>airports[code]||code;
+ const place=code=>station(code)+' '+code;
+ const sites=calendar.sites||[];
+ const airportName=(code,d)=>sites.find(([c,a,b])=>code===c&&d!=null&&iso(d)>=a&&iso(d)<=b)?.[3]||
+   (d==null&&sites.some(x=>x[0]===code)?station(code):calendar.names?.[code]||station(code));
+ const sectorNames=new Map(Object.keys(airports).map(code=>[code,
+  clean([station(code),code,names[code],airportAliases[code],calendar.names?.[code],calendar.icao?.[code],...sites.filter(s=>s[0]===code).map(s=>s[3])].join(' '))]));
+ const citySearch=code=>sectorNames.get(code)||clean(code);
+ // Each packed dispatch is a rotation on one tail. The two nested pairs in
+ // a domestic feeder and its international trip use the same assignment.
+ const frames=calendar.airframes||[];
+ const schedule=data.routes.map(()=>[]);
+ const bridges=data.routes.map(()=>[]);
+ for(let k=0;k<frames.length;k++){
+  const seq=frames[k][2];
+  for(let i=0;i<seq.length;i+=4)schedule[seq[i]][seq[i+1]+1]=[k,i];
+ }
+ for(const b of calendar.bridges||[]){
+  const [dom,dd,intl,id]=b;
+  bridges[dom][dd+1]=bridges[intl][id+1]=b;
+  schedule[intl][id+1]=schedule[dom][dd+1];
+ }
+ const assigned=(f,d)=>schedule[f.index][d+1];
+ const frame=(f,d)=>frames[assigned(f,d)?.[0]];
+ const actual=(f,date,v)=>date==null?f.ac:frame(f,date+v[3])?.[1]||f.ac;
+ const market=c=>metroOf(c)||c;
+ const flights=data.routes.flatMap((r,index)=>{
+  const ids=segments(r.num),old=segments(r.previous);
+  const transfer=connections[r.num],op=operations[r.num];
+  return ids.map((flight,back)=>{
+   const path=(back?r.rvia:r.via).split('–');
+   const from=path[0],to=path[path.length-1],stops=path.slice(1,-1);
+   const variants=calendar.flights[flight];
+   const dates=variants.flatMap(([,days])=>days).sort((a,b)=>a-b);
+   const weekdays=[...new Set(dates.map(weekday))].sort();
+   const aliases=[flight,old[back],r.num,r.previous].filter(Boolean).map(clean);
+   const cities=path.map(citySearch);
+   const partner=transfer?.partner||'';
+   const labels=clean([...cities,...aliases,op.nonbase?'非基地站点':'基地',...op.rotations.map(x=>x.slot),r.country,scopeLabel(r),r.ac,model(r.ac),...types(r.ac).map(model),
+    partner,stops.length?'经停':'直飞',bodyLabel(r.ac)].join(' '));
+   return {flight,op,index,scope:r.scope,base:r.base,pair:r.num,back,market:market(from)+'–'+market(to),other:ids[1-back],old:old[back]||'',from,to,stops,path,ac:r.ac,wide:r.wide,status:r.status,
+    elapsed:minute(back?r.rblock:r.block),variants,dates,weekdays,transfer,group:r.group,aliases,labels,
+    depart:cities[0]+(back?' '+r.country:''),arrive:cities[cities.length-1]+(back?'':' '+r.country)};
+  });
+ });
+ const first=Math.min(...flights.map(f=>f.dates[0]));
+ const last=Math.max(...flights.map(f=>f.dates[f.dates.length-1]));
+ const byFlight=new Map(flights.map(f=>[f.flight,f]));
+ const timesFor=(variant,zone)=>variant[zone==='bj'?2:0];
+ const localDate=(f,baseDate)=>{
+  const variant=f.variants.find(([,ds,,offset])=>ds.includes(baseDate-offset));
+  return variant?baseDate-variant[3]:null;
+ };
+ const sampleStart=indexOfDate(Date.parse(calendar.standardWeek+'T00:00:00Z'));
+ function onTail(r,baseDate){
+  const dispatch=assigned(r,baseDate);
+  if(!dispatch)return null;
+  const [k,i]=dispatch,[slot,ac,seq]=frames[k];
+  const b=bridges[r.index][baseDate+1];
+  const out={slot,ac,baseDate,day:weekday(baseDate),turn:seq[i+2],bridge:b};
+  for(const side of ['prev','next']){
+   const prev=side==='prev', j=i+(prev?-4:4);
+   const nested=b&&b[2]===r.index;
+   if(!nested&&(j<0||j>=seq.length))continue;
+   const num=nested?data.routes[b[0]].num:data.routes[seq[j]].num;
+   const base=nested?b[1]:seq[j+1];
+   const gap=nested?b[prev?4:5]:seq[(prev?j:i)+3];
+   const min=nested?b[6]:seq[(prev?j:i)+2];
+   if(nested)out.turn=min;
+   out[side+'_turn']=min;
+   out[side+'_gap']=gap;
+   out[side+'_margin']=gap-min;
+   out[side+'_num']=num;
+   out[side+'_offset']=base-baseDate;
+   out[side+'_day']=weekday(base);
+   out[side+'_slot']=slot;
+   if(nested)out[side+'_back']=prev?0:1;
+  }
+  return out;
+ }
+ // For an undated search, show one real assignment per weekday, preferring
+ // the reference week. International planning slots are an explicit view.
+ const rotationRows=(r,date,day=0,standard=false)=>{
+  if(date!=null&&frames.length)return [onTail(r,date+r.variant[3])].filter(Boolean);
+  if(!standard&&frames.length){
+   const options=r.variant[1].filter(d=>!day||weekday(d)===day);
+   const byDay=new Map();
+   for(const d of options){
+    const w=weekday(d+r.variant[3]);
+    if(!byDay.has(w)||(d>=sampleStart&&d<sampleStart+7))byDay.set(w,d);
+   }
+   return [...byDay].sort(([a],[b])=>a-b).map(([,d])=>onTail(r,d+r.variant[3])).filter(Boolean);
+  }
+  const baseDate=date==null?null:date+r.variant[3];
+  const baseDays=baseDate!=null?[weekday(baseDate)]:day?r.variant[1].filter(d=>weekday(d)===day).map(d=>weekday(d+r.variant[3])):[];
+  return r.op.rotations.filter(op=>!baseDays.length||baseDays.includes(op.day));
+ };
+ function paired(r,date){
+  const other=byFlight.get(r.other);
+  const baseDate=date==null?null:date+r.variant[3];
+  const special=r.group==='TRANSFER';
+  const day=baseDate==null?null:special?other.dates[0]:localDate(other,baseDate);
+  const sample=special?other.dates[0]:localDate(other,r.variant[1][0]+r.variant[3]);
+  const variant=other.variants.find(([,ds])=>ds.includes(day??sample));
+  return {f:other,day,variant};
+ }
+ function adjacent(r,rotation,side,date){
+  const prev=side==='prev';
+  if(!rotation)return null;
+  const neighbor=rotation[side+'_num'];
+  const neighborBase=rotation.baseDate==null?null:rotation.baseDate+rotation[side+'_offset'];
+  const neighborFlights=segments(neighbor).map(id=>byFlight.get(id));
+  const transferDirection=neighborBase==null?-1:neighborFlights.findIndex(f=>f?.group==='TRANSFER'&&localDate(f,neighborBase)!=null);
+  const direction=transferDirection>=0?transferDirection:(rotation[side+'_back']??(prev?1:0));
+  const key=segments(neighbor)[direction];
+  const f=byFlight.get(key);
+  if(!f)return null;
+  const source=rotation.baseDate??(date==null?null:date+r.variant[3]);
+  const baseDate=source==null?null:source+rotation[side+'_offset'];
+  const day=baseDate==null?null:localDate(f,baseDate);
+  if(baseDate!=null&&day==null)return null;
+  const variant=day==null?f.variants[0]:f.variants.find(([,ds])=>ds.includes(day));
+  return {f,day,variant,slot:rotation[side+'_slot'],baseDay:rotation[side+'_day'],gap:rotation[side+'_gap'],
+   min:prev?rotation.prev_turn:rotation.turn,margin:rotation[side+'_margin']};
+ }
+ // adjacent() walks whole duties. Within a duty the order is outbound,
+ // optional international round trip, then return. Positioning flights
+ // occupy separate duties and must never jump across a temporary posting.
+ function flightNeighbor(r,rotation,side){
+  if(!rotation)return null;
+  const prev=side==='prev';
+  if(r.group==='TRANSFER'||prev!==Boolean(r.back))return adjacent(r,rotation,side);
+  const {bridge,baseDate,slot}=rotation;
+  if(bridge&&r.index===bridge[0]){
+   const f=byFlight.get(segments(data.routes[bridge[2]].num)[r.back]);
+   const day=localDate(f,bridge[3]);
+   const variant=f.variants.find(v=>v[1].includes(day));
+   const gap=bridge[prev?5:4],min=bridge[6];
+   return {f,day,variant,slot,baseDay:weekday(bridge[3]),gap,min,margin:gap-min};
+  }
+  const pair=paired(r,baseDate==null?null:baseDate-r.variant[3]);
+  const op=operatingInfo(r,rotation.ac||r.ac);
+  return {...pair,slot,baseDay:rotation.day,gap:op.ground,min:op.turn_min,margin:op.margin};
+ }
+ // Adjacent mainland sectors use their own departure date and clock.
+ const mainland=new Set(Object.keys(calendar.icao||{}));
+ function sector(f,k){
+  const from=f.path[k],to=f.path[k+1];
+  const split=s=>Number(s.slice(5)||0);
+  const shiftTime=(s,shift)=>s.slice(0,5)+((split(s)-shift)?(split(s)-shift>0?'+':'')+(split(s)-shift):'');
+  const variants=f.variants.map(([local,days,bj,offset])=>{
+   const shift=split(local[2*k]);
+   return [[shiftTime(local[2*k],shift),shiftTime(local[2*k+1],shift)],days.map(d=>d+shift),
+    [shiftTime(bj[2*k],shift),shiftTime(bj[2*k+1],shift)],offset-shift];
+  });
+  const dates=variants.flatMap(v=>v[1]).sort((a,b)=>a-b);
+  const elapsed=variants[0][0],mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5))+1440*split(t);
+  return {...f,from,to,path:[from,to],stops:[],variants,dates,weekdays:[...new Set(dates.map(weekday))].sort(),
+   market:market(from)+'–'+market(to),depart:citySearch(from),arrive:citySearch(to),elapsed:mins(elapsed[1])-mins(elapsed[0]),
+   segment:k,internationalDomestic:f.scope==='international',original:f};
+ }
+ const sectors=flights.flatMap(f=>f.path.slice(1).map((_,i)=>sector(f,i)).filter(r=>f.path.length>2&&mainland.has(r.from)&&mainland.has(r.to)));
+ const destinations=new Set([...flights,...sectors].map(f=>f.to));
+ const allPlaces=Object.keys(airports).filter(c=>destinations.has(c));
+ const matchesAirport=(field,value)=>!value||allows(terms(value),field);
+ function suggestions(side,value,other,scope='all'){
+  const opposite=side==='from'?'arrive':'depart';
+  const codes=new Set([...flights,...sectors].filter(f=>(scope==='all'||f.scope===scope||scope==='domestic'&&f.internationalDomestic)&&matchesAirport(f[opposite],other)).map(f=>f[side]));
+  const countries=new Map(data.routes.map(r=>[r.dest,r.country]));
+  const full=allPlaces.filter(code=>codes.has(code)).map(code=>({code,city:station(code),country:countries.get(code)||''}));
+  const keys=terms(value);
+  return full.filter(({code,country})=>allows(keys,citySearch(code)+' '+country)).sort((a,b)=>
+    Number(b.code.toLowerCase()===clean(value))-Number(a.code.toLowerCase()===clean(value))||byText.compare(a.city,b.city)||a.code.localeCompare(b.code));
+ }
+ const matchTime=(times,time)=>time===''||Math.floor(Number(times[0].slice(0,2))/6)===Number(time);
+ const sortValue=(r,key)=>({flight:r.flight,start:r.start,end:r.end.slice(0,5),elapsed:r.elapsed,week:r.weekdays.length,aircraft:model(r.ac)})[key];
+ function selected(state){
+  const {from,to,query,date,weekday:day,aircraft:ac,time,stops,sort,asc,base,zone}=state;
+  const origin=terms(from),target=terms(to),keywords=terms(query);
+  const rows=[];
+  const tailKey=keywords.find(k=>k.startsWith(tailPrefix.toLowerCase()));
+  const pool=state.scope==='domestic' ? [...flights.filter(f=>f.scope==='domestic'),...sectors.filter(f=>f.internationalDomestic)] : [...flights];
+  if(from&&to)for(const f of sectors)if((state.scope!=='international'||f.scope==='international')&&
+   !(state.scope==='domestic'&&f.internationalDomestic)&&allows(origin,f.depart)&&allows(target,f.arrive)&&
+   !pool.some(r=>r.flight===f.flight&&allows(origin,r.depart)&&allows(target,r.arrive)))pool.push(f);
+  for(const f of pool){
+   if(state.scope&&state.scope!=='all'&&state.scope!==f.scope&&!(state.scope==='domestic'&&f.internationalDomestic))continue;
+   if(base&&(base==='nonbase'?!f.op.nonbase:base!==f.base))continue;
+   if(!allows(origin,f.depart)||!allows(target,f.arrive))continue;
+   if(ac&&!types(f.ac).some(t=>matchesAssigned(t,ac)))continue;
+   if(stops==='direct'&&f.stops.length||stops==='via'&&!f.stops.length)continue;
+   if(keywords.some(k=>{
+    if(k===tailKey)return false;
+    const number=k.startsWith(prefix)?k.slice(prefix.length):k;
+    if(/^\d{1,4}(?:\/\d{1,4})?$/.test(number))return !f.aliases.includes(prefix+number);
+    return !f.labels.includes(k);
+   }))continue;
+   let variant=null,runCount=0;
+   let view=f;
+   // Restrict the whole calendar as well as the row. This keeps the aircraft
+   // picker, date picker, weekly counts, rotations and CSV on the same days.
+   if(ac||tailKey){
+    const seen=new Set();
+    const variants=f.variants.map(item=>{
+     const days=item[1].filter(d=>{
+      if(tailKey&&!clean(frame(f,d+item[3])?.[0]).includes(tailKey))return false;
+      const code=actual(f,d,item);
+      if(ac&&!matchesAssigned(code,ac))return false;
+      seen.add(code);
+      return true;
+     });
+     return [item[0],days,item[2],item[3]];
+    }).filter(item=>item[1].length);
+    if(!variants.length)continue;
+    const dates=variants.flatMap(item=>item[1]).sort((a,b)=>a-b);
+    view={...f,variants,dates,weekdays:[...new Set(dates.map(weekday))].sort(),
+     assignmentFilter:true,ac:[...seen].sort().join(',')};
+   }
+   for(const item of view.variants){
+    if(!matchTime(timesFor(item,zone),time))continue;
+    if(date!=null&&!item[1].includes(date))continue;
+    // Keep seasonal services searchable even when absent from the reference week.
+    for(const d of date==null?item[1]:[date]){
+     const inWeek=d>=sampleStart&&d<sampleStart+7;
+     if(variant&&date==null&&!inWeek)continue;
+     if(date==null&&day&&weekday(d)!==day)continue;
+     variant??=item;
+     if(date!=null||inWeek)runCount++;
+    }
+   }
+   if(!variant)continue;
+   const times=timesFor(variant,zone);
+   const shown=actual(view,date,variant);
+   rows.push({...view,runCount,ac:shown,op:operatingInfo(f,shown),variant,zone,times,start:times[0],end:times[times.length-1]});
+  }
+  if(sort==='volume'){
+   const counts=new Map();
+   for(const r of rows)counts.set(r.market,(counts.get(r.market)||0)+r.runCount);
+   return rows.sort((a,b)=>asc*(counts.get(a.market)-counts.get(b.market))||
+    byText.compare(a.market,b.market)||a.start.localeCompare(b.start)||byText.compare(a.flight,b.flight));
+  }
+  return rows.sort((a,b)=>asc*byText.compare(sortValue(a,sort),sortValue(b,sort))||byText.compare(a.flight,b.flight));
+ }
+ function available(state){
+  const set=new Set();
+  for(const f of selected({...state,date:null,weekday:0})){
+   for(const item of f.variants)if(matchTime(timesFor(item,state.zone),state.time))for(const d of item[1]){
+    set.add(d);
+   }
+  }
+  return set;
+ }
+ const stopInfo=r=>r.stops.length?'经停 '+r.stops.map(place).join('、'):'直飞';
+ const viaTimes=(r,times)=>r.stops.map((c,i)=>place(c)+' '+times[2*i+1]+' 到达 / '+times[2*i+2]+' 起飞').join('、');
+ const clockSummary=(r,times)=>[times[0],viaTimes(r,times),times[times.length-1]].filter(Boolean).join(' → ');
+ function csvContent(rows,date,weekdayFilter=0){
+  const fields=['航班号','原航班号','出发地','出发机场','目的地','到达机场','出发日期（当地）','起飞（当地）','到达（当地）','起飞（北京）','到达（北京）','表定时长','经停','经停时刻（当地）','经停时刻（北京）','每周班期（当地）','机型','机型代码','状态','其他日期时刻（当地 / 北京）',
+   '所属基地或站点','方向','配对航班','配对当地出发日','外站过站（分）','外站最低（分）','外站表定余量（分）','轮转位或机号（去程星期）','前序航段','前序间隔（分）','前序表定余量（分）','后续航段','后续间隔（分）','后续表定余量（分）','航线范围','当班机号','轮转口径'];
+  const lines=rows.map(r=>{
+   const [local,ds,bj]=r.variant;
+   const exceptions=date!=null?'':r.variants.filter(v=>v!==r.variant).map(([times,dates,beijing])=>dates.map(iso).join('、')+' 当地 '+clockSummary(r,times)+' / 北京 '+clockSummary(r,beijing)).join('。');
+   const pair=paired(r,date);
+   const rotations=rotationRows(r,date,weekdayFilter);
+   const mapStation=fn=>rotations.map(x=>'周'+dayNames[x.day]+' '+fn(x)).join('、');
+   const edge=side=>{
+    const items=rotations.map(x=>flightNeighbor(r,x,side));
+    const field=fn=>items.map((e,i)=>(rotations.length>1?'周'+dayNames[rotations[i].day]+' ':'')+(e?fn(e)??'—':'—')).join('、');
+    return [field(e=>e.f.flight+' '+e.f.path.join('–')+(e.day!=null?' '+iso(e.day):'')),field(e=>e.gap),field(e=>e.margin)];
+   };
+   return [r.flight,r.old,station(r.from),r.from,station(r.to),r.to,date!=null?iso(date):ds.map(iso).join('、'),
+    local[0],local.at(-1),bj[0],bj.at(-1),duration(r.elapsed),stopInfo(r),viaTimes(r,local),viaTimes(r,bj),
+    r.weekdays.map(day=>'周'+dayNames[day]).join('、'),model(r.ac),r.ac,r.status,exceptions,place(r.base),r.back?'返程':'去程',
+    r.other,pair.day==null?'':iso(pair.day),r.op.ground,r.op.turn_min,r.op.margin,mapStation(x=>x.slot),...edge('prev'),...edge('next'),scopeLabel(r),
+    date!=null?rotations[0]?.slot:'',date!=null?'单机轮转':
+     '单机轮转示例（出发日） '+rotations.map(x=>iso(x.baseDate-r.variant[3])).join('、')];
+  });
+  return '\ufeff'+[fields,...lines].map(line=>line.map(csv).join(',')).join('\r\n');
+ }
+ return {highAirports:calendar.highAirports||[],frame,citySearch,mainland,sampleStart,flights,byFlight,station,place,pretty,dateLabel,iso,weekday,dayDate,indexOfDate,first,last,suggestions,actual,airportName,localDate,
+  selected,available,stopInfo,clockSummary,csvContent,timesFor,sector,paired,rotationRows,adjacent,flightNeighbor};
+}
+__ATLAS_SCRIPT__
+__SIM_FLIGHTS__
+__SIM_CREW__
+__SIM_SCRIPT__
+function boot(){
+ const data=JSON.parse($('payload').textContent);
+ const engine=indexFlights(data);
+ const {flights,byFlight,station,place,pretty,dateLabel,iso,weekday,dayDate,indexOfDate,first,last,suggestions,actual,airportName,localDate,
+  selected,available,stopInfo,clockSummary,csvContent,timesFor,sector,paired,rotationRows,flightNeighbor}=engine;
+ $('seasonRange').textContent=iso(first)+' – '+iso(last);
+ const state=defaults(),pageSize=25;
+ const form=document.querySelector('form.search');
+ const clearButton=k=>document.querySelector('.clearInput[data-clear="'+k+'"]');
+ const mobile=()=>window.matchMedia('(max-width:767px)').matches;
+ const today=new Date();
+ const currentDay=indexOfDate(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()));
+ let rows=[],chosenPlace=-1,month=0,calendarDays=new Set();
+ for(const el of document.querySelectorAll('[data-icon]'))el.outerHTML=icon(el.dataset.icon);
+ $('days').innerHTML=dayNames.map((name,i)=>'<button value="'+i+'" aria-label="'+(i?'周':'')+name+'">'+name+'</button>').join('');
+ $('base').innerHTML=option('','所属基地 / 站点')+option('nonbase','非基地站点')+
+  [...new Set(flights.map(f=>f.base))].sort().map(code=>option(code,code+' · '+station(code))).join('');
+ $('aircraft').innerHTML=option('','全部机型')+option('wide','仅宽体机')+option('narrow','仅窄体机')+
+  [...new Set([...flights.flatMap(f=>types(f.ac)),...data.calendar.airframes.map(f=>f[1])])].sort((a,b)=>byText.compare(model(a),model(b))).map(ac=>option(ac,model(ac)+' · '+ac)).join('');
+ $('sort').innerHTML=option('volume','航线周班次')+columns.filter(([,k])=>k).map(([name,k])=>option(k,name)).join('');
+ const city=code=>'<div class="city">'+esc(station(code))+'<span class="code">'+esc(code)+'</span></div>';
+ const endpoint=(r,i)=>'<div class="time">'+fmtTime(r.times.at(i))+'</div>'+clockRef(r.variant,state.zone,i)+city(r.path.at(i));
+ const center=r=>'<span class="elapsed">'+duration(r.elapsed)+'</span><div class="path">'+icon('plane')+'</div><span class="via'+
+  (r.stops.length?' stops':'')+'">'+(r.stops.length?'经停 '+esc(r.stops.map(station).join('、')):'直飞')+'</span>';
+ const limited=r=>r.dates[0]>10||r.dates[r.dates.length-1]<last-10;
+ const span=r=>pretty(r.dates[0])+(r.dates.length>1?'至'+pretty(r.dates.at(-1)):'');
+ function frequency(r){
+  const spanDays=r.dates.at(-1)-r.dates[0]+1;
+  if(spanDays===1)return '单日执行';
+  if(spanDays===r.dates.length)return '每日';
+  if(r.weekdays.length===7)return '部分日期';
+  const start=weekday(r.dates[0]);
+  const scheduled=r.weekdays.reduce((sum,w)=>sum+Math.floor(spanDays/7)+Number((w-start+7)%7<spanDays%7),0);
+  const names=r.weekdays.map(d=>dayNames[d]).join('、');
+  return (scheduled===r.dates.length?'周':'部分周')+names;
+ }
+ const rowHTML=r=>{
+  const acs=types(r.ac);
+  const tail=state.date==null?'':rotationRows(r,state.date)[0]?.slot;
+  const normal=r.status==='正常运营';
+  const note=state.date==null?[limited(r)?span(r):'',r.variants.length>1?'含时刻调整日':''].filter(Boolean).join(' · '):'';
+  const summary=acs.length>1?acs.length+' 种机型':model(r.ac);
+  const body=bodyLabel(r.ac);
+  const typeInfo=acs.length>1?(body.includes('/')?'宽窄体':body)+'轮换':r.ac;
+  const badge=r.internationalDomestic?'国际境内段':r.scope==='domestic'?'国内':'国际及地区';
+  const days=frequency(r);
+  return '<tr class="schedule" data-flight="'+esc(r.flight)+'" data-segment="'+(r.segment??'')+'">'+
+   '<td class="number"><button class="flightno" aria-label="查看 '+esc(r.flight)+' 航班详情">'+esc(r.flight)+'</button>'+
+   '<span class="status'+(normal?' sr':'')+'">'+esc(r.status)+'</span>'+
+   (normal?'<span class="routeTag">'+badge+' · '+esc(r.base)+'</span>':'')+'</td>'+
+   '<td class="depart">'+endpoint(r,0)+'</td><td class="center">'+center(r)+'</td><td class="arrive">'+endpoint(r,-1)+'</td>'+
+   '<td class="operates">'+(tail?'<span class="tail">'+esc(tail)+'</span>':'<span class="pattern">'+days+'</span>')+
+   (note?'<div class="seasonal">'+esc(note)+'</div>':'')+'</td>'+
+   '<td class="airframe" title="'+esc(model(r.ac))+'"><span class="model">'+esc(summary)+'</span><span class="code">'+esc(typeInfo)+'</span></td>'+
+   '<td class="action"><span class="more"><span>详情</span>'+icon('next')+'</span></td></tr>';
+ };
+ function draw(){
+  const start=(state.page-1)*pageSize,end=Math.min(start+pageSize,rows.length),n=Math.ceil(rows.length/pageSize);
+  $('head').innerHTML='<tr>'+columns.map(([text,key])=>{
+   if(key==='week'&&state.date!=null)return '<th scope="col">当班机号</th>';
+   const active=state.sort===key;
+   return '<th scope="col"'+(active?' aria-sort="'+(state.asc===1?'ascending':'descending')+'"':'')+'>'+
+    (key?'<button data-sort="'+key+'" class="'+(active?'active':'')+'">'+text+icon(active?state.asc===1?'up':'down':'sort')+'</button>':'<span class="sr">详情</span>')+'</th>';
+  }).join('')+'</tr>';
+  $('sort').options[0].textContent=state.date!=null||state.weekday?'航线日班次':'航线周班次';
+  $('sort').value=state.sort;
+  $('order').innerHTML=icon(state.asc===1?'up':'down');
+  $('order').setAttribute('aria-label',state.asc===1?'改为降序':'改为升序');
+  $('body').innerHTML=rows.slice(start,end).map(rowHTML).join('');
+  $('count').innerHTML='<b>'+rows.length+'</b> 个班号';
+  $('range').textContent='第 '+(start+1)+' – '+end+' 个，共 '+rows.length+' 个班号';
+  $('empty').hidden=!!rows.length;
+  $('pager').hidden=n<2;
+  $('download').disabled=!rows.length;
+  if(!rows.length){
+   const allScopes=state.scope!=='all'&&selected({...state,scope:'all'}).length;
+   const more=state.date!=null&&selected({...state,date:null}).length;
+   $('suggestion').textContent=allScopes?'其他航线范围内有 '+allScopes+' 个匹配班号，可切换至全网查看。':more?'所选日期无执飞班次，其他日期有符合条件的航班。':'请调整出发地、目的地、日期或关键词后重试。';
+   $('clear').textContent=allScopes?'切换到全网':more?'查看其他日期':'清除筛选';
+   $('clear').dataset.onlyDate=allScopes?'scope':more?'1':'';
+  }
+  const pages=[...new Set([1,state.page-1,state.page,state.page+1,n])].filter(i=>i>0&&i<=n);
+  const arrow=k=>'<button class="icon" data-page="'+(state.page+k)+'" aria-label="'+(k<0?'上一页':'下一页')+'"'+
+   (state.page+k<1||state.page+k>n?' disabled':'')+'>'+icon(k<0?'prev':'next')+'</button>';
+  $('pages').innerHTML=arrow(-1)+pages.map((p,i)=>(p>pages[i-1]+1?'<span>…</span>':'')+
+   '<button data-page="'+p+'" aria-label="第 '+p+' 页"'+(p===state.page?' aria-current="page"':'')+'>'+p+'</button>').join('')+arrow(1);
+  atlas.update(rows);
+ }
+ function showDestinations(){
+  const bar=$('destinations');
+  bar.hidden=true;bar.innerHTML='';
+  if(!state.from.trim()&&(!state.base||state.base==='nonbase'))return;
+  const departures=(state.to?selected({...state,to:''}):rows)
+    .filter(r=>state.from.trim()||r.from===state.base);
+  if(!departures.length)return;
+  const counts=new Map(),groups=new Map();
+  for(const r of departures){
+   const key=metroOf(r.to)||r.to;
+   counts.set(r.to,(counts.get(r.to)||0)+r.runCount);
+   groups.set(key,(groups.get(key)||0)+r.runCount);
+  }
+  const current=rows.length?metroOf(rows[0].to):null;
+  const split=state.to&&current&&rows.every(r=>metroOf(r.to)===current);
+  const keys=split?[current,...metros[current].filter(c=>counts.has(c))]:
+   [...groups.keys()].sort((a,b)=>groups.get(b)-groups.get(a)||byText.compare(station(a),station(b))).slice(0,5);
+  const opts=keys.map(k=>{
+   const city=Object.hasOwn(metros,k),value=city?k:place(k);
+   const pressed=!!state.to&&rows.length>0&&(city?rows.every(f=>metroOf(f.to)===k)&&new Set(rows.map(f=>f.to)).size>1:rows.every(f=>f.to===k));
+   return '<button data-dest="'+esc(value)+'" aria-pressed="'+!!pressed+'">'+esc(city?k:station(k))+' <b>'+(groups.get(k)||counts.get(k))+'</b></button>';
+  });
+  if(state.to)opts.push('<button data-dest="">全部目的地</button>');
+  bar.innerHTML='<span>目的地 · '+countPeriod(state)+'出发班次</span>'+opts.join('');
+  bar.hidden=false;
+ }
+ $('destinations').onclick=e=>{
+  const button=e.target.closest('[data-dest]');if(!button)return;
+  if(!state.from.trim()&&state.base)state.from=$('from').value=place(state.base);
+  state.to=$('to').value=button.dataset.dest;
+  closePop();refresh();
+  if(state.to&&$('mapMode').getAttribute('aria-pressed')==='true')$('listMode').click();
+ };
+ const advancedKeys=['base','time','stops','aircraft'];
+ function showFilters(expanded){
+  $('advanced').hidden=!expanded;
+  $('moreFilters').setAttribute('aria-expanded',expanded);
+  const active=advancedKeys.filter(id=>state[id]);
+  const counter=$('moreFilters').querySelector('b');
+  counter.hidden=!active.length;
+  counter.textContent=active.length;
+  $('activeFilters').hidden=expanded||!active.length;
+  $('activeFilters').innerHTML=active.map(id=>{
+   const name=esc($(id).selectedOptions[0].text);
+   return '<button data-remove="'+id+'" aria-label="移除筛选 '+name+'">'+name+icon('close')+'</button>';
+  }).join('');
+ }
+ $('moreFilters').onclick=()=>showFilters($('advanced').hidden);
+ $('activeFilters').onclick=e=>{
+  const button=e.target.closest('[data-remove]');
+  if(!button)return;
+  state[button.dataset.remove]='';
+  refresh();$('moreFilters').focus({preventScroll:true});
+ };
+ function refresh(keepPage=false){
+  if(!keepPage)state.page=1;
+  for(const id of ['from','to','query'])clearButton(id).hidden=!state[id];
+  for(const button of document.querySelectorAll('[data-zone]'))button.setAttribute('aria-pressed',button.dataset.zone===state.zone);
+  for(const b of document.querySelectorAll('[data-scope]'))b.setAttribute('aria-pressed',b.dataset.scope===state.scope);
+  for(const id of advancedKeys){
+   $(id).value=state[id];
+   $(id).parentNode.classList.toggle('active',!!state[id]);
+  }
+  showFilters(!$('advanced').hidden);
+  $('days').hidden=state.date!=null;
+  $('chosen').hidden=state.date==null;
+  $('dateBtn').classList.toggle('idle',state.date==null);
+  $('dateBtn').innerHTML=state.date==null?'不限日期'+icon('dropdown'):pretty(state.date);
+  clearButton('date').hidden=state.date==null;
+  if(state.date!=null){
+   $('earlier').disabled=state.date<=first;
+   $('later').disabled=state.date>=last;
+   $('dateLabel').textContent=dateLabel(state.date);
+  }
+  for(const button of $('days').children)button.setAttribute('aria-pressed',Number(button.value)===state.weekday);
+  rows=selected(state);
+  state.page=Math.min(state.page,Math.ceil(rows.length/pageSize)||1);
+  showDestinations();draw();
+ }
+ function reset(){
+  closePop();
+  atlas.reset();
+  $('advanced').hidden=true;
+  Object.assign(state,defaults(),{zone:state.zone});
+  for(const id of ['from','to','query'])$(id).value='';
+  refresh();
+ }
+ function results(){
+  $('results').focus({preventScroll:true});
+  if(mobile()||$('results').getBoundingClientRect().top<0)$('results').scrollIntoView({block:'start'});
+ }
+ function closePop(){
+  for(const side of ['from','to']){
+   $(side+'List').hidden=true;
+   $(side).setAttribute('aria-expanded','false');
+   $(side).removeAttribute('aria-activedescendant');
+  }
+  chosenPlace=-1;
+  $('calendar').hidden=true;
+  $('dateBtn').setAttribute('aria-expanded','false');
+ }
+ function inputValue(side){
+  const input=$(side);
+  return input.selectionStart===0&&input.selectionEnd===input.value.length?'':input.value;
+ }
+ function showPlaces(side){
+  closePop();
+  const matches=suggestions(side,inputValue(side),state[side==='from'?'to':'from'],state.scope);
+  const cities=Object.entries(metros).filter(([city,codes])=>
+    codes.every(code=>matches.some(m=>m.code===code))&&
+    (clean(inputValue(side))||side==='to'&&state.from));
+  matches.unshift(...cities.map(([code,airports])=>({code,city:'全部机场',country:airports.join(' / ')})));
+  {
+   const counts=new Map();
+   for(const f of selected({...state,[side]:''})){
+    const airport=f[side];
+    counts.set(airport,(counts.get(airport)||0)+f.runCount);
+   }
+   const total=code=>(metros[code]||[code]).reduce((n,k)=>n+(counts.get(k)||0),0);
+   const typed=clean(inputValue(side));
+   matches.sort((a,b)=>Number(clean(b.code)===typed)-Number(clean(a.code)===typed)||total(b.code)-total(a.code));
+   for(const m of matches)m.country=total(m.code)+(state.date!=null||state.weekday?' 班':' 班/周');
+  }
+  const list=$(side+'List');
+  list.innerHTML=matches.map(({code,city,country},i)=>'<div id="'+side+i+'" role="option" aria-selected="false" data-code="'+esc(code)+'">'+
+    '<b>'+esc(code)+'</b>'+esc(city)+(names[code]?' · '+esc(names[code]):'')+'<small>'+esc(country)+'</small></div>').join('')||
+    '<div class="notice">没有匹配的机场</div>';
+  list.hidden=false;
+  list.scrollTop=0;
+  $(side).setAttribute('aria-expanded','true');
+ }
+ function putPlace(side,code){
+  state[side]=Object.hasOwn(metros,code)?code:place(code);
+  $(side).value=state[side];
+  $(side).focus({preventScroll:true});
+  closePop();refresh();
+ }
+ for(const side of ['from','to']){
+  const input=$(side),list=$(side+'List');
+  input.onfocus=()=>{input.select();showPlaces(side)};
+  input.onclick=()=>{if(list.hidden)showPlaces(side)};
+  input.oninput=()=>{state[side]=input.value;showPlaces(side);refresh()};
+  input.onkeydown=e=>{
+   if(e.isComposing)return;
+   if(['ArrowUp','ArrowDown'].includes(e.key)){
+    e.preventDefault();
+    if(list.hidden)showPlaces(side);
+    const items=list.querySelectorAll('[role=option]');
+    if(!items.length)return;
+    if(items[chosenPlace])items[chosenPlace].setAttribute('aria-selected','false');
+    chosenPlace=(chosenPlace+(e.key==='ArrowDown'?1:chosenPlace===-1?0:-1)+items.length)%items.length;
+    const el=items[chosenPlace];el.setAttribute('aria-selected','true');
+    input.setAttribute('aria-activedescendant',el.id);
+    el.scrollIntoView({block:'nearest'});
+   }else if(!list.hidden&&e.key==='Enter'&&chosenPlace>=0){
+    e.preventDefault();putPlace(side,list.children[chosenPlace].dataset.code);
+   }
+  };
+  list.onmousedown=e=>e.preventDefault();
+  list.onclick=e=>{const el=e.target.closest('[data-code]');if(el)putPlace(side,el.dataset.code)};
+ }
+ const monthOf=n=>{const d=dayDate(n);return d.getUTCFullYear()*12+d.getUTCMonth()};
+ function drawCalendar(){
+  const year=Math.floor(month/12),m=month%12;
+  const start=indexOfDate(Date.UTC(year,m,1)),end=indexOfDate(Date.UTC(year,m+1,1));
+  const previous='<button type="button" class="icon" data-month="-1" aria-label="上个月"'+(start<=first?' disabled':'')+'>'+icon('prev')+'</button>';
+  const next='<button type="button" class="icon" data-month="1" aria-label="下个月"'+(end>last?' disabled':'')+'>'+icon('next')+'</button>';
+  let html='<div class="between calhead">'+previous+'<span>'+year+'年 '+(m+1)+'月</span>'+next+'</div>';
+  html+='<div class="calgrid">'+dayNames.slice(1).map(d=>'<small>'+d+'</small>').join('')+'<span></span>'.repeat(weekday(start)-1);
+  for(let day=start;day<end;day++){
+   const runs=calendarDays.has(day);
+   html+='<button type="button" data-day="'+day+'" class="'+(runs?'runs':'')+'" aria-label="'+iso(day)+(runs?' 有航班':'')+'" aria-pressed="'+
+    (state.date===day)+'"'+(day<first||day>last?' disabled':'')+'>'+(day-start+1)+'</button>';
+  }
+  $('calendar').innerHTML=html+'</div><div class="between calfoot"><span>有符合条件的航班</span><button type="button" data-clear="date">不限日期</button></div>';
+ }
+ function setDate(day){
+  closePop();
+  state.date=day;state.weekday=0;
+  refresh();
+ }
+ $('dateBtn').onclick=()=>{
+  if(!$('calendar').hidden){closePop();return}
+  closePop();
+  calendarDays=available(state);
+  const initial=Math.max(first,Math.min(currentDay,last));
+  const sorted=[...calendarDays].sort((a,b)=>a-b);
+  month=monthOf(state.date??sorted.find(d=>d>=initial)??sorted[0]??initial);
+  drawCalendar();
+  $('calendar').hidden=false;
+  $('dateBtn').setAttribute('aria-expanded','true');
+ };
+ $('calendar').onclick=e=>{
+  const button=e.target.closest('button');
+  if(!button)return;
+  if(button.hasAttribute('data-month')){
+   const step=button.dataset.month;
+   month+=Number(step);drawCalendar();
+   const same=$('calendar').querySelector('[data-month="'+step+'"]');
+   (same.disabled?$('calendar').querySelector('button:enabled'):same).focus({preventScroll:true});
+  }else if(button.hasAttribute('data-day')){
+   setDate(Number(button.dataset.day));$('dateBtn').focus({preventScroll:true});
+  }
+ };
+ $('earlier').onclick=()=>setDate(state.date-1);
+ $('later').onclick=()=>setDate(state.date+1);
+ $('swap').onclick=()=>{
+  [state.from,state.to]=[state.to,state.from];
+  $('from').value=state.from;$('to').value=state.to;
+  closePop();refresh();
+ };
+ $('query').oninput=e=>{state.query=e.target.value;refresh()};
+ for(const name of advancedKeys)$(name).onchange=e=>{state[name]=e.target.value;refresh()};
+ $('scope').onclick=e=>{
+  const b=e.target.closest('[data-scope]');
+  if(!b)return;
+  closePop();state.scope=b.dataset.scope;refresh();
+ };
+ $('zone').onclick=e=>{
+  const button=e.target.closest('[data-zone]');
+  if(button){state.zone=button.dataset.zone;refresh()}
+ };
+ $('days').onclick=e=>{
+  const b=e.target.closest('button');
+  if(b){state.weekday=Number(b.value);refresh()}
+ };
+ $('reset').onclick=reset;
+ $('clear').onclick=()=>{
+  const action=$('clear').dataset.onlyDate;
+  if(action==='scope'){state.scope='all';refresh()}
+  else if(action==='1')setDate(null);
+  else reset();
+  results();
+ };
+ $('sort').onchange=e=>{state.sort=e.target.value;state.asc=state.sort==='volume'?-1:1;refresh()};
+ $('order').onclick=()=>{state.asc*=-1;refresh()};
+ $('head').onclick=e=>{
+  const button=e.target.closest('[data-sort]');
+  if(!button)return;
+  const k=button.dataset.sort;
+  state.asc=state.sort===k?-state.asc:1;state.sort=k;
+  refresh();
+  document.querySelector('[data-sort="'+k+'"]').focus({preventScroll:true});
+ };
+ $('pages').onclick=e=>{
+  const el=e.target.closest('button[data-page]');
+  if(el){state.page=Number(el.dataset.page);draw();results()}
+ };
+ $('download').onclick=()=>{
+  const blob=new Blob([csvContent(rows,state.date,state.weekday)],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='flights-'+(state.date==null?'season':iso(state.date))+'.csv';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ };
+ for(const type of ['pointerdown','focusin'])document.addEventListener(type,e=>{
+  if(!e.target.closest('#calendar,#dateBtn,#dateBox label,#from,#to,.places'))closePop();
+ });
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-clear]');
+  if(!b)return;
+  const k=b.dataset.clear;
+  if(k==='date'){setDate(null);$('dateBtn').focus({preventScroll:true});return}
+  $(k).value=state[k]='';closePop();$(k).focus({preventScroll:true});refresh();
+ });
+ document.addEventListener('keydown',e=>{
+  if($('drawer').open||$('queryPage').hidden||e.isComposing)return;
+  if(e.key==='Escape'){
+   if(!$('calendar').hidden)$('dateBtn').focus({preventScroll:true});
+   closePop();
+  }else if(e.key==='/'&&!e.defaultPrevented&&!$('atlas').classList.contains('expanded')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target.matches('input,select')){
+   e.preventDefault();$('query').focus();$('query').select();
+  }
+ });
+ form.onsubmit=e=>{
+  e.preventDefault();closePop();
+  for(const id of ['from','to','query'])state[id]=$(id).value;
+  $('advanced').hidden=true;
+  if(state.from&&state.to&&$('mapMode').getAttribute('aria-pressed')==='true')$('listMode').click();
+  refresh();results();
+ };
+ const trail=[];
+ const minText=n=>n==null?'—':n>=240?duration(n):n+' 分';
+ function details(flight,day,representative,rotationDay=0,standard=false){
+  if(!$('drawer').open)trail.length=0;
+  $('detailBack').hidden=!trail.length;
+  if(trail.length)$('detailBack').title=$('detailBack').ariaLabel='返回 '+trail.at(-1).flight+' 详情';
+  const filtered=!$('queryPage').hidden&&rows.find(row=>row.flight===flight&&row.assignmentFilter&&!row.original&&(day==null||row.dates.includes(day)));
+  const f=filtered||byFlight.get(flight);
+  const variant=representative||f.variants.find(([,days])=>days.includes(day))||f.variants[0];
+  const times=timesFor(variant,state.zone);
+  const r={...f,ac:actual(f,day,variant),variant,times,start:times[0],end:times.at(-1)};
+  const stops=r.stops.map((code,i)=>'<li><b>'+esc(place(code))+'</b><div class="stopClocks"><span>'+fmtTime(times[i*2+1])+' 到达</span> · <span>'+fmtTime(times[i*2+2])+' 起飞</span>'+clockRef(variant,state.zone,i*2+1,i*2+2,true)+'</div></li>').join('');
+  const zone=state.zone==='bj'?'北京':'当地';
+  const allRotations=rotationRows(r,day,0,standard);
+  const departureWeek=x=>(x.day-1-variant[3]+7)%7+1;
+  const rotation=allRotations.find(x=>x.day===rotationDay)||
+    allRotations.find(x=>departureWeek(x)===state.weekday)||allRotations[0];
+  const calendarDay=rotation.baseDate==null?null:rotation.baseDate-variant[3];
+  const dated=calendarDay!=null;
+  const op=operatingInfo(r,rotation.ac||r.ac);
+  const neighbors={prev:flightNeighbor(r,rotation,'prev'),next:flightNeighbor(r,rotation,'next')};
+  const feeder=r.scope==='domestic'&&rotation.bridge;
+  const separatePair=feeder||r.group==='TRANSFER';
+  const pair=separatePair?paired(r,calendarDay):null;
+  const pairedLabel='配对'+(r.back?'去程':'返程');
+  function stamp(leg,side,paired){
+   if(leg.day!=null)return iso(leg.day).slice(5).replace('-','/')+' 周'+dayNames[weekday(leg.day)];
+   const offset=paired||side==='current'?0:rotation[side+'_offset'];
+   const d=departureWeek(rotation)+offset+variant[3]-leg.variant[3];
+   return (d<1?'上周':d>7?'下周':'周')+dayNames[(leg.baseDay-1-leg.variant[3]+7)%7+1];
+  }
+  function legRow(side,leg){
+   const current=side==='current',label=current?'本班':side==='prev'?'前序':'后序';
+   if(!leg)return '<div class="legRow edge noLeg"><span>'+label+'</span>本航季无'+label+'航班</div>';
+   const {f,variant}=leg,t=timesFor(variant,state.zone);
+   const isPair=!separatePair&&side===(r.back?'prev':'next')&&f.flight===r.other;
+   const stationTime=(code,i)=>'<span class="legEnd"><span>'+esc(station(code))+' <small>'+esc(code)+'</small></span>'+
+    '<span class="legClock">'+fmtTime(t.at(i))+clockRef(variant,state.zone,i)+'</span></span>';
+   const arrow='<span class="legArrow">'+icon('arrow')+(f.stops.length?'<small>经 '+esc(f.stops.join(' / '))+'</small>':'')+'</span>';
+   const description=side==='prev'?'前序进港':'后续出港';
+   const attrs=' data-side="'+side+'"'+(isPair?' id="reverse"':'')+
+    ' title="查看'+description+' '+esc(f.flight)+' '+esc(place(f.from))+' → '+esc(place(f.to))+'"';
+   const meta='<span class="legMeta"><span class="legType">'+label+'</span><strong>'+esc(f.flight)+'</strong>'+
+    (isPair?'<small class="mobilePair">'+pairedLabel+'</small>':'')+'<small>'+stamp(leg,side,isPair)+'</small></span>';
+   const tip=isPair?pairedLabel:!dated&&!current?leg.slot:'';
+   return (current?'<div class="legRow current" aria-current="true">':'<button class="legRow edge"'+attrs+'>')+
+    meta+stationTime(f.from,0)+arrow+stationTime(f.to,-1)+
+    '<span class="legMore"><small>'+esc(tip)+'</small>'+(current?'':icon('next'))+'</span>'+(current?'</div>':'</button>');
+  }
+  function interval(edge,code){
+   if(!edge)return '';
+   const minimum=edge.min==null?'<span>未列最低过站标准</span>':
+    '<span>最低 '+minText(edge.min)+'</span><span class="slack'+(edge.margin<=0?' tight':'')+'">余量 '+minText(edge.margin)+'</span>';
+   return '<div class="interval">'+icon('clock')+'<span><span class="turnSite">'+esc(code)+' </span>过站 <b>'+minText(edge.gap)+'</b></span>'+minimum+'</div>';
+  }
+  const rotationButtons=allRotations.slice().sort((a,b)=>departureWeek(a)-departureWeek(b)).map(x=>{
+   const name=dayNames[departureWeek(x)];
+   return '<button data-rotation="'+x.day+'" aria-label="出发周'+name+'" aria-pressed="'+(x===rotation)+'">'+
+    (allRotations.length<=3?'周':'')+name+'</button>';
+  }).join('');
+  const weekly=day==null&&allRotations.length>1?'<div class="opdays" role="group" aria-label="切换出发星期">'+rotationButtons+'</div>':
+   '<span class="frequency">'+frequency(r)+'</span>';
+  const canPlan=r.scope==='international'&&!r.assignmentFilter&&r.op.rotations.length>0;
+  const pickDate='<label class="pickDate">'+(dated?(day==null&&r.dates.length>1?'示例日期':'出发日期'):'轮转方式')+
+   '<select id="rideDay" class="rideDate">'+(canPlan?'<option value="standard"'+(!dated?' selected':'')+'>标准周轮转</option>':'')+
+   r.dates.map(d=>'<option value="'+d+'"'+(d===calendarDay?' selected':'')+'>'+iso(d)+' 周'+dayNames[weekday(d)]+'</option>').join('')+'</select></label>';
+  const pairLink=separatePair?'<div class="pairLink"><button class="textBtn" id="reverse">'+icon('swap')+pairedLabel+' '+esc(r.other)+'</button>'+
+   '<span>'+dateLabel(pair.day)+' · '+esc(pair.f.from)+' → '+esc(pair.f.to)+'</span>'+
+   (feeder?'中间执飞 '+esc(data.routes[rotation.bridge[2]].num):'驻场调机')+'</div>':'';
+  const notes=[!dated?'标准周轮转仅列国际及地区航班，切换具体日期可查看单机实际派机。':'',
+   op.rest?'机组休息窗口 '+minText(op.rest):'',
+  ].filter(Boolean);
+  const ops='<section class="ops" aria-label="航班接续"><div class="opmeta"><div class="slot"><strong>'+(dated?'单机轮转':'标准周轮转')+
+   '</strong><span>'+esc(rotation.slot)+'</span></div><span class="stationBase">'+esc(station(r.base))+' '+esc(r.base)+(op.nonbase?' · 站点':' · 基地')+'</span></div>'+
+   '<div class="edges">'+legRow('prev',neighbors.prev)+interval(neighbors.prev,r.from)+
+   legRow('current',{f:r,variant,day:calendarDay,baseDay:rotation.day})+
+   interval(neighbors.next,r.to)+legRow('next',neighbors.next)+'</div>'+pairLink+
+   (notes.length?'<p class="footnote">'+esc(notes.join(' '))+'</p>':'')+
+   '<details class="opInfo"><summary>班期与运行说明</summary><p>'+span(r)+'（始发站当地日期） · '+frequency(r)+
+   (dated&&r.group!=='TRANSFER'?' · 去程始发日 '+iso(rotation.baseDate):'')+'</p><p>航季机型 '+esc(model(f.ac))+'（'+esc(f.ac)+'）</p>'+
+   (r.old?'<p>原航班号 '+esc(r.old)+'</p>':'')+
+   '<p>表定余量 = 过站时间 − 最低过站标准。</p></details></section>';
+  const transfer=r.transfer;
+  let connection='';
+  if(transfer){
+   const back=transfer.hub===r.from;
+   const stamp=back?r.start:r.end;
+   const clock=Number(stamp.slice(0,2))*60+Number(stamp.slice(3,5))+(back?-1:1)*transfer.wait;
+   const wall=(clock+1440)%1440;
+   const delta=Number(stamp.slice(5)||0)+Math.floor(clock/1440);
+   const bound=String(Math.floor(wall/60)).padStart(2,'0')+':'+String(wall%60).padStart(2,'0')+(delta>0?'+'+delta:delta||'');
+   connection='<h3>'+esc(place(transfer.hub))+' 联运衔接</h3><p>'+esc(transfer.partner)+' · 转机预留 '+minText(transfer.wait)+' · '+
+    (back?'衔接前序最晚到达 ':'衔接后续最早起飞 ')+fmtTime(bound)+'（'+zone+'）</p>';
+  }
+  const changes=r.variants.filter(v=>v!==variant).map(v=>'<p><strong>'+zone+' '+esc(clockSummary(r,timesFor(v,state.zone)))+'</strong></p>'+
+   (v[0].some((t,i)=>t!==v[2][i])?'<p>'+(state.zone==='bj'?'当地':'北京')+' '+esc(clockSummary(r,state.zone==='bj'?v[0]:v[2]))+'</p>':'')+
+   '<p>'+v[1].map(pretty).join('、')+'</p>').join('');
+  $('dialogTitle').textContent=place(r.from)+' → '+place(r.to);
+  const shownAc=rotation.ac||r.ac;
+  $('content').innerHTML='<div class="flightTitle"><strong>'+esc(r.flight)+'</strong>'+
+   '<span class="model">'+esc(model(shownAc))+' · '+esc(shownAc)+' · '+scopeLabel(r)+'</span>'+
+   (r.status==='正常运营'?'<span class="status">'+esc(r.status)+'</span>':'')+'</div>'+
+   '<div class="dateLine">'+pickDate+weekly+'</div>'+
+   '<div class="journey"><div>'+endpoint(r,0)+'</div><div>'+center(r)+'</div><div>'+endpoint(r,-1)+'</div></div>'+
+   (r.scope==='domestic'?'<p class="footnote">'+esc(airportName(r.from,calendarDay))+' → '+esc(airportName(r.to,calendarDay==null?null:calendarDay+Number(r.end.slice(5)||0)))+'</p>':'')+
+   (stops?'<h3>经停时刻</h3><ol>'+stops+'</ol>':'')+ops+
+   (changes?'<details><summary>其他日期的时刻</summary>'+changes+'</details>':'')+connection+
+   '<div class="between actionRow"><p class="footnote">跨日标记均相对各班始发站当地起飞日计。</p>'+
+   '<button class="outline" id="chooseDate">'+icon('calendar')+'查此航班日期</button></div>';
+  if(!$('drawer').open)$('drawer').showModal();
+  $('drawer').scrollTop=0;
+  function changeView(nextDay,nextWeek,planning,focus){
+   const y=$('drawer').scrollTop;
+   details(flight,nextDay,nextDay==null?variant:null,nextWeek,planning);
+   $('drawer').scrollTop=y;
+   document.querySelector(focus)?.focus({preventScroll:true});
+  }
+  $('rideDay').onchange=e=>{
+   const planning=e.target.value==='standard';
+   changeView(planning?null:Number(e.target.value),rotation.day,planning,'#rideDay');
+  };
+  function follow(edge,origin){
+   trail.push({flight,day,variant,rotationDay:rotation.day,standard,origin,scroll:$('drawer').scrollTop});
+   details(edge.f.flight,edge.day,edge.variant,edge.baseDay,standard);
+   $('detailBack').focus({preventScroll:true});
+  }
+  if(separatePair)$('reverse').onclick=()=>follow(pair,'#reverse');
+  $('detailZone').onclick=e=>{
+   const b=e.target.closest('[data-zone]');
+   if(!b)return;
+   state.zone=b.dataset.zone;refresh(true);
+   changeView(day,rotation.day,standard,'#detailZone [aria-pressed=true]');
+  };
+  for(const b of $('content').querySelectorAll('[data-side]')){
+   b.onclick=()=>{
+    follow(neighbors[b.dataset.side],'[data-side="'+b.dataset.side+'"]');
+   };
+  }
+  for(const b of $('content').querySelectorAll('[data-rotation]')){
+   b.onclick=()=>changeView(day,Number(b.dataset.rotation),standard,'[data-rotation="'+b.dataset.rotation+'"]');
+  }
+  $('chooseDate').onclick=()=>{
+   $('drawer').close();
+   if($('queryPage').hidden)document.querySelector('[data-view="search"]').click();
+   reset();
+   state.query=$('query').value=r.flight;refresh();
+   $('dateBtn').focus();$('dateBtn').click();
+   $('dateBox').scrollIntoView({block:'start'});
+  };
+ }
+ $('body').onclick=e=>{
+  const row=e.target.closest('[data-flight]');
+  if(!row)return;
+  const r=rows.find(x=>x.flight===row.dataset.flight&&String(x.segment??'')===row.dataset.segment);
+  row.querySelector('button').focus({preventScroll:true});
+  details(r.flight,r.original&&state.date!=null?localDate(r.original,state.date+r.variant[3]):state.date,r.original?null:r.variant);
+  if(r.original)$('content').insertAdjacentHTML('afterbegin','<p class="footnote">当前航段：'+esc(place(r.from))+' → '+esc(place(r.to))+'（'+esc(scopeLabel(r))+'），以下展示同班号全程及接续信息。</p>');
+ };
+ $('detailBack').onclick=()=>{
+  const previous=trail.pop();
+  details(previous.flight,previous.day,previous.variant,previous.rotationDay,previous.standard);
+  $('drawer').scrollTop=previous.scroll;
+  $('content').querySelector(previous.origin)?.focus({preventScroll:true});
+ };
+ $('close').onclick=()=>$('drawer').close();
+ $('drawer').onclick=e=>{
+  if(e.target!==$('drawer'))return;
+  const box=$('drawer').getBoundingClientRect();
+  if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)$('drawer').close();
+ };
+ const atlas=createRouteMap({geo:data.calendar.geography,calendar:data.calendar,state,station,airportName,iso,sector,timesFor,
+    openFlight:r=>{details(r.flight,r.original&&state.date!=null?localDate(r.original,state.date+r.variant[3]):state.date,r.original?null:r.variant);if(r.original)$('content').insertAdjacentHTML('afterbegin','<p class="footnote">当前航段：'+esc(place(r.from))+' → '+esc(place(r.to))+'（'+esc(scopeLabel(r))+'），以下展示同班号全程。</p>')},closePop});
+ refresh();
+ initSimulator(engine,details,closePop);
+}
+try{boot()}catch(error){
+ $('error').hidden=false;
+ document.querySelectorAll('.board,.filters,.search').forEach(el=>el.hidden=true);
+ console.error(error);
+}
+</script>
+</body>
+</html>

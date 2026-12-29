@@ -1,0 +1,22 @@
+# Keep generated pages, imports and local assets out of releases.
+*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/FORMAT.md
+!/build.py
+!/demo.py
+!/ui/
+!/ui/ui.html
+!/ui/atlas.html
+!/ui/atlas.js
+!/ui/atlas.css
+!/ui/sim.html
+!/ui/sim.js
+!/ui/sim.css
+!/ui/sim_crew.js
+!/ui/sim_flights.js
+!/tests/
+!/tests/check.cjs
+!/tests/test_build.py
+!/tests/browser.cjs

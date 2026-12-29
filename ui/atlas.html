@@ -1,0 +1,27 @@
+<div id="atlas" hidden aria-label="航线网络图" role="region">
+ <div id="mapSurface">
+  <canvas id="routeCanvas" tabindex="0" role="img" aria-label="航线网络示意图。方向键平移，加减键缩放，按 0 复位，也可在右侧列表中选择机场、航段与航班。"></canvas>
+  <div class="mapControls">
+   <button id="mapZoomIn" aria-label="放大" title="放大">+</button>
+   <button id="mapZoomOut" aria-label="缩小" title="缩小">−</button>
+   <button id="mapFit" aria-label="重置视野" title="重置视野"><i data-icon="fit"></i></button>
+   <button id="mapExpand" aria-label="全屏查看" title="全屏查看"><i data-icon="expand"></i></button>
+  </div>
+  <div class="mapKey"><span>国内</span><span>国际及地区</span><span>基地</span></div>
+  <small class="mapSource">大圆航线示意</small>
+  <div id="mapTip" hidden></div>
+ </div>
+ <aside id="airportsPanel" aria-label="机场与航线列表">
+  <div class="mapIntro">
+   <div id="mapHeading" aria-live="polite"></div>
+   <div id="mapLookup">
+    <div class="mapFind"><i data-icon="search"></i>
+     <input type="search" id="mapSearch" aria-label="搜索图中机场" aria-controls="mapRows" placeholder="搜索机场、三字码或四字码" autocomplete="off" enterkeyhint="search" spellcheck="false">
+     <button type="button" id="mapClear" aria-label="清空机场搜索" hidden><i data-icon="close"></i></button>
+    </div>
+    <div class="mapColumns"><span id="mapMatches" role="status"></span><span id="mapPeriod"></span></div>
+   </div>
+  </div>
+  <div id="mapRows"></div>
+ </aside>
+</div>

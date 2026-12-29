@@ -1,0 +1,166 @@
+/* Primary navigation and standalone simulator views. */
+.masthead .identity{flex-shrink:0}
+.workspace{display:flex;align-items:center;gap:5px;margin-right:auto;margin-left:20px}
+.workspace button{font-size:14px;font-weight:570;color:var(--mid);padding:9px 14px;border-radius:7px}
+.workspace button:hover{background:var(--paper);color:var(--teal)}
+.workspace button[aria-pressed=true]{background:var(--teal);color:white}
+.workspace svg,.simHeading svg,.simQuick svg{width:16px;height:16px}
+header.simActive .frame.head{padding-bottom:0}
+.simulator.frame{max-width:1180px;padding-bottom:40px}
+.simHeading,.simHead,.simActions,.drawRoute,.drawEquipment,.simHeading>span,.crewEvent{display:flex;align-items:center;gap:10px}
+.simHeading,.simHead,.drawRoute{justify-content:space-between}
+.simHeading{margin:24px 0 18px}
+.simHeading h2{font-size:22px;font-weight:650}
+.simHeading>span,.simHead>span,.simNote,#simRules,.simTotals,.simFilters details p{color:var(--muted);font-size:13px}
+.simHeading>span{gap:6px}
+.simHead{flex-wrap:wrap;gap:6px 16px}
+.simHead h3{font-size:16px;font-weight:620}
+.simHead .textBtn{font-weight:520;font-size:13px;padding:4px}
+.simGrid{display:grid;grid-template-columns:324px minmax(0,1fr);gap:24px;align-items:start}
+.simFilters,#simResult{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:22px;box-shadow:var(--shadow);min-width:0}
+.simFilters,.simFilters label,.simGroup{display:grid;gap:14px}
+.simFilters label{font-weight:520;gap:5px;min-width:0;font-size:13px;color:var(--mid)}
+.simFilters :is(input:not([type=checkbox]),select),.simQuick{
+ display:block;appearance:auto;width:100%;height:40px;min-width:0;border:1px solid var(--border);border-radius:7px;
+ padding:0 10px;background:var(--paper);color:var(--ink);font-size:14px;font-weight:450;line-height:normal}
+.simFilters :is(input:not([type=checkbox]),select):focus-visible{border-color:var(--teal);outline:2px solid #00877f38;outline-offset:0}
+.simFilters input::placeholder{color:var(--muted)}
+.simFilters :is(input[type=date],input[type=time]){padding:0 6px;font-variant-numeric:tabular-nums}
+.simGroup{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.simFilters .simCheck{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.simCheck input,.crewLeg input{width:17px;height:17px;accent-color:var(--teal);flex:none;margin:1px 0 0;cursor:pointer}
+.simQuick{display:inline-flex;padding:0 4px;font-size:13px;color:var(--teal)}
+.simQuick[aria-pressed=true],#crewAnchor{border-color:#a3d9d4;background:var(--mint);color:var(--label)}
+.simPrimary{height:44px;border-radius:7px;background:var(--teal);color:white;font-weight:600;gap:9px}
+.simPrimary:hover{background:var(--accent)}
+.simPrimary svg{width:19px;height:19px}
+#crewAnchor{font-size:12px;border:1px solid #a3d9d4;padding:7px 8px;border-radius:6px;white-space:normal}
+.simulator summary{font-size:13px;color:var(--teal);margin:0;font-weight:560;padding:4px 0}
+.simulator details p{margin:6px 0;line-height:1.7}
+#crewHistory{border-top:1px solid var(--line);padding-top:10px}
+#crewHistory .simGroup{margin:10px 0}
+#crewHistory label{font-size:12px}
+#crewHistory .simCheck{margin-top:9px}
+#crewHistory input[type=number]{height:34px}
+.simOutput{min-width:0}
+#simResult{scroll-margin:12px;padding:24px}
+#simResult:focus{outline:none}
+.simActions,.drawEquipment{flex-wrap:wrap;gap:10px 12px}
+.simActions{padding-top:16px}
+.simActions>:first-child{margin-right:auto}
+.simActions .textBtn{font-size:13px;min-height:34px}
+.simActions .textBtn svg{width:15px}
+.simNote{font-size:12px;margin-top:12px;line-height:1.6}
+.drawTicket{margin-top:20px;padding:22px 26px 16px;background:linear-gradient(110deg,#f2f8fa,#effaf7);border:1px solid #d8e9e9;border-radius:10px}
+.drawTicket .simHead b{font-size:17px;letter-spacing:.02em;color:var(--teal)}
+.drawRoute{padding:26px 0}
+.simEndpoint{min-width:0;display:flex;flex-direction:column;flex:1 1 38%;line-height:1.35;align-self:flex-start}
+.simEndpoint:last-child{text-align:right}
+.simEndpoint strong{font-size:clamp(28px,3.3vw,44px);line-height:1.2;letter-spacing:.02em}
+.simEndpoint span{font-size:16px;margin:3px 0;color:var(--mid)}
+.simEndpoint b{font-size:24px;font-weight:590;margin-top:10px}
+.simEndpoint small,.crewPoint small{font-size:12px;display:block;font-weight:430;color:var(--muted);margin-top:2px}
+.drawPath{width:24%;color:var(--muted);font-size:13px;text-align:center;align-self:flex-start;margin-top:14px}
+.drawPath .path{margin-top:8px}
+.drawPath .path svg{width:20px;height:20px}
+.drawEquipment{border-top:1px dashed #b8d5d8;padding-top:14px;color:var(--muted);font-size:13px}
+.drawEquipment b{color:var(--ink);font-size:14px;font-weight:600}
+.simEmpty{padding:58px 0;text-align:center}
+.simEmpty>svg{width:32px;height:32px;color:var(--teal);margin:0 auto 12px}
+.simEmpty h3{font-size:16px;color:var(--mid)}
+.simEmpty p{max-width:380px;font-size:14px;margin:8px auto;color:var(--muted)}
+.simEmpty button{margin:10px 0}
+.simMeters{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:18px 0;border-bottom:1px solid var(--line)}
+.simMeter{font-size:12px;color:var(--muted)}
+.simMeter span{margin-right:auto;font-size:13px;color:var(--mid)}
+.simMeter b{font-size:14px;color:var(--ink);margin:0 4px;font-weight:600}
+.simMeter>div{display:flex;align-items:baseline;flex-wrap:wrap;white-space:nowrap}
+.simMeter meter{display:block;width:100%;height:10px;appearance:none;background:none;border:0;margin-top:4px}
+.simMeter meter::-webkit-meter-bar{background:#e9f0f3;border:none;border-radius:3px;height:5px}
+.simMeter meter::-webkit-meter-optimum-value{background:var(--accent);border-radius:3px}
+.simMeter meter::-moz-meter-bar{background:var(--accent)}
+.crewTrack{padding:14px 0;border-bottom:1px solid var(--line)}
+.crewEvent{font-size:13px;color:var(--mid);font-weight:530;gap:8px;min-height:30px;padding:3px 0}
+.crewEvent svg{color:var(--teal);width:17px;height:17px}
+.crewLeg{display:flex;align-items:center;gap:10px;padding-block:3px}
+.crewLeg button{flex:1;display:grid;grid-template-columns:90px minmax(0,1fr) 28px minmax(0,1fr) 16px;gap:8px;
+ text-align:left;white-space:normal;color:var(--mid);font-size:13px;padding:9px 10px;background:#f4f9fa;border-radius:7px;align-items:center}
+.crewLeg button:hover{background:var(--mint)}
+.crewLeg svg{color:var(--teal);width:16px}
+.crewLeg input:checked+button{background:var(--mint)}
+.crewNumber{font-size:15px;color:var(--teal);font-weight:630}
+.crewNumber small{display:block;color:var(--muted);font-size:12px;font-weight:450}
+.crewPoint b{display:block;color:var(--ink);font-size:16px;font-weight:620}
+.crewTurn{font-size:12px;color:var(--muted);margin:3px 0 3px 8px;padding:2px 0 2px 28px;border-left:1px dashed #a2b9bb}
+#simProgress{font-size:13px;font-weight:560;color:var(--teal)}
+.simTotals{padding-top:8px}
+#simRules{padding:14px 4px 0;line-height:1.7;font-size:12px}
+#simRules summary{margin-top:4px}
+#simRules a{color:var(--teal)}
+@media(max-width:1140px){
+ .workspace{gap:2px;margin-left:0}
+ .workspace button{padding:8px 10px}
+ .masthead .season span:first-of-type{display:none}
+ .simGrid{grid-template-columns:306px minmax(0,1fr);gap:18px}
+ .simFilters,#simResult{padding:18px}
+}
+@media(max-width:1000px){
+ .masthead .season{display:none}
+ .simGrid{gap:14px;grid-template-columns:292px minmax(0,1fr)}
+ .simFilters,#simResult{padding:14px}
+ .crewLeg button{grid-template-columns:70px minmax(0,1fr) 16px minmax(0,1fr) 14px;gap:4px}
+ .crewLeg{gap:6px}
+ .simMeters{gap:10px}
+ .simMeter span{width:100%}
+ .simMeter b{margin-left:0}
+ .drawTicket{padding:16px}
+ .simActions{gap:6px}
+ .simActions .outline{padding:0 9px}
+}
+@media(max-width:760px){
+ .masthead{flex-wrap:wrap;padding:12px 0;gap:10px}
+ .workspace{order:3;width:100%;gap:4px}
+ .workspace button{flex:1;padding:8px 4px;font-size:13px;gap:5px}
+ .workspace svg{width:15px;height:15px}
+ .simHeading{margin:14px 0 10px}
+ .simHeading h2{font-size:18px}
+ .simHeading>span{font-size:12px}
+ .simGrid{grid-template-columns:minmax(0,1fr);gap:14px}
+ .simFilters{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+ .simFilters .simGroup,.simFilters .simHead,.simFilters .simPrimary,.simFilters details,.simFilters .simCheck,#crewAnchor,#crewForm>label,#randomForm>label:first-of-type{grid-column:1/-1}
+ .simFilters :is(input:not([type=checkbox]),select),.simQuick{height:38px;font-size:13px;padding:0 6px}
+ .simFilters .simPrimary{height:40px}
+ .simFilters label{font-size:12px}
+ .simHead h3{font-size:15px}
+ .simHead>span{font-size:12px}
+ .simEndpoint strong{font-size:30px}
+ .simEndpoint span{font-size:14px}
+ .simEndpoint b{font-size:21px}
+ .drawPath{font-size:12px;width:28%}
+ .drawTicket{margin-top:12px;padding:12px}
+ .drawRoute{padding:18px 0}
+ .drawEquipment{gap:2px 10px;padding-top:10px;font-size:12px}
+ .simActions{gap:8px}
+ .simActions .outline{height:36px;font-size:12px}
+}
+@media(max-width:500px){
+ .crewLeg button{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 12px;padding:8px}
+ .crewNumber{grid-column:1/4;display:flex;align-items:center;gap:10px}
+ .crewLeg button svg:last-child{grid-area:1/4}
+ .crewPoint,.crewPoint small{font-size:12px}
+ .crewPoint b{font-size:15px}
+ .simMeters{padding:12px 0}
+ .simMeter b,.simMeter span{font-size:12px}
+ .crewEvent{font-size:12px}
+ .simActions>.textBtn{flex-basis:100%;justify-content:flex-start}
+}
+@media(max-width:370px){
+ .simFilters,#simResult{padding:12px}
+ .simQuick svg{display:none}
+ .simFilters :is(input:not([type=checkbox]),select){font-size:12px;padding:0 3px}
+ .workspace button{font-size:12px;gap:4px}
+ .drawRoute{gap:5px}
+ .simEndpoint strong{font-size:24px}
+ .drawPath{font-size:11px}
+ .crewPoint small{font-size:11px}
+}
