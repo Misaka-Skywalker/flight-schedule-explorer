@@ -124,3 +124,7 @@ Registrations in `stations` and `providers` must match the registration format a
 ### Optional three-pilot simulation duties
 
 Each entry in `calendar.relayCrew` contains the Beijing departure date, aircraft ID, path label, crew size 3 and four consecutive flight numbers separated by spaces. For example, `["2030-01-02","DM-01","AAA–BBB–CCC–BBB–AAA",3,"DM1 DM2 DM3 DM4"]`. Supply only preselected candidates. Matching duties enter the random pool subject to the actual daily assignment, filters and duty checks. The result and calendar identify three-pilot duties. Omitting the field keeps two-pilot behavior. This is a simulator, not a duty approval system.
+
+### Optional timetable notice
+
+Set `calendar.notice` to an object containing `zh` and `en` strings. The notice appears as plain text on the flight search screen only. Omit it to hide the line. Additional translated statuses include additional services, ferry flights, transfers and special circuits.

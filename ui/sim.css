@@ -207,3 +207,5 @@ header.simActive .frame.head{padding-bottom:0}
  .simClock input::-webkit-datetime-edit{display:flex;align-items:center;min-height:100%;padding-block:0}
  .simClock input::-webkit-date-and-time-value{margin-block:auto;line-height:1.25;text-align:center}
 }
+
+header.simActive #scheduleNotice{display:none}

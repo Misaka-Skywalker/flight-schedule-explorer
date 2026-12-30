@@ -42,6 +42,6 @@ function switchLanguage(state,sim){
  location.replace(url.href);
 }
 const shortMonths=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const statusLabel=status=>english?({'正常运营':'Scheduled','春运临客':'Seasonal'}[status]||status):status;
+const statusLabel=status=>english?({'正常运营':'Scheduled','春运临客':'Seasonal','补班':'Additional service','调机':'Ferry','临时接送':'Transfer','彩蛋串飞':'Special circuit'}[status]||status):status;
 const dayPrefix=tr('周','');
 const listSeparator=tr('、',', ');

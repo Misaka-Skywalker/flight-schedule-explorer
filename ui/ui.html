@@ -579,6 +579,7 @@ __LANG_STYLE__
    <div class="season"><i data-icon="calendar"></i><span>{{航季|Season}}</span><span id="seasonRange"></span></div>
    <button id="language" type="button" aria-label="{{Switch to English|切换到中文}}">{{English|中文}}</button>
   </div>
+  <p id="scheduleNotice" hidden style="font-size:12px;color:var(--mid);padding-bottom:10px"></p>
   <form class="search" role="search" autocomplete="off">
    <div class="searchItem" id="fromBox">
     <label class="label" for="from"><i data-icon="depart"></i>{{出发地|From}}</label>
@@ -1076,6 +1077,11 @@ function boot(){
   // Relative day indices and drawn legs belong to the previous season.
   if(languageState.state)languageState.state.date=null;
   languageState.sim=null;
+ }
+ const notice=data.calendar.notice;
+ if(notice&&typeof notice.zh==='string'&&typeof notice.en==='string'){
+  $('scheduleNotice').textContent=tr(notice.zh,notice.en);
+  $('scheduleNotice').hidden=false;
  }
  const engine=indexFlights(data);
  engine.relayCrew=data.calendar.relayCrew||[];
