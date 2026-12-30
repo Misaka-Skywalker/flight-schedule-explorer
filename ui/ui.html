@@ -523,6 +523,7 @@ button.edge:hover strong{text-decoration:underline;text-underline-offset:3px}
 }
 .airframe .model,.airframe .code,.flightTitle .model{overflow-wrap:anywhere;white-space:normal}
 __ATLAS_STYLE__
+__FLEET_STYLE__
 __SIM_STYLE__
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .masthead h1{margin:0;padding:0;border:none;font-size:clamp(16px,1.9vw,23px);color:var(--teal);letter-spacing:-.02em;line-height:1.4}
@@ -573,6 +574,7 @@ __LANG_STYLE__
     <button data-view="search" aria-pressed="true"><i data-icon="search"></i>{{航班查询|Flights}}</button>
     <button data-view="random" aria-pressed="false"><i data-icon="dice"></i>{{随机选飞|Random flight}}</button>
     <button data-view="crew" aria-pressed="false"><i data-icon="crew"></i>{{机组排班|Crew roster}}</button>
+    <button data-view="fleet" aria-pressed="false"><i data-icon="plane"></i>{{机队规划|Fleet}}</button>
    </nav>
    <div class="season"><i data-icon="calendar"></i><span>{{航季|Season}}</span><span id="seasonRange"></span></div>
    <button id="language" type="button" aria-label="{{Switch to English|切换到中文}}">{{English|中文}}</button>
@@ -673,6 +675,7 @@ __LANG_STYLE__
  </section>
  <footer>{{日期与班期以始发机场当地日历为准，起飞时段按当前所选时区筛选；跨日标记（+1、+2、−1）均相对始发机场当地起飞日计。|Dates and operating days follow the departure airport’s local calendar; time filters use the selected time zone. Day offsets (+1, +2, −1) are relative to local departure.}}</footer>
 </main>
+__FLEET_PANEL__
 __SIM_PANEL__
 <dialog id="drawer" aria-labelledby="dialogTitle">
  <div class="dialogHead between">
@@ -1062,6 +1065,7 @@ function indexFlights(data){
 __ATLAS_SCRIPT__
 __SIM_FLIGHTS__
 __SIM_CREW__
+__FLEET_SCRIPT__
 __SIM_SCRIPT__
 function boot(){
  translateMarkup();
@@ -1624,9 +1628,10 @@ function boot(){
  const atlas=createRouteMap({geo:data.calendar.geography,calendar:data.calendar,state,station,citySearch:engine.citySearch,airportName,iso,sector,timesFor,
     openFlight:r=>{details(r.flight,r.original&&state.date!=null?localDate(r.original,state.date+r.variant[3]):state.date,r.original?null:r.variant);if(r.original)$('content').insertAdjacentHTML('afterbegin','<p class="footnote">'+tr('当前航段：','Selected leg: ')+esc(place(r.from))+' → '+esc(place(r.to))+tr('（',' (')+esc(scopeLabel(r))+tr('），以下展示同班号全程。','). Full itinerary below.')+'</p>')},closePop});
  refresh(true);
+ const fleetDirty=initFleet(data);
  const saveSim=initSimulator(engine,details,closePop);
  $('language').onclick=()=>switchLanguage(state,saveSim());
- return {state,saveSim,epoch:data.calendar.epoch};
+ return {state,saveSim,fleetDirty,epoch:data.calendar.epoch};
 }
 function showError(error){
  document.documentElement.classList.remove('translating');

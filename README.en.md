@@ -25,6 +25,12 @@ The demo generates 60 flight numbers for 14 aircraft serving six fictional airpo
 | Pick a flight | By default, the draw covers departures one to two hours from now, using Beijing time. Filter by duration, aircraft type, origin or destination. |
 | Fly a full day | Choose Cloud Bay (QAA), aircraft type 32N, six legs and a same-day return. Fly DM101 through DM106, check off each leg and export the itinerary. |
 
+Open `index.html?lang=en#fleet` to plan fleet size by aircraft code. Type target counts or paste one Excel column into the first cell. Enter and the up/down arrows move between rows. Escape restores a cell. The difference is the target minus the number of aircraft in the timetable. Filter by type to copy just the visible rows.
+
+Live mode writes targets to a separate SQLite database. The default is `<timetable filename>.fleet.sqlite` beside the SQLite source or `fleet.sqlite` in the working directory for server sources. Use `--plan-db` to choose a distinct writable file per source. The fleet view checks for changes at the `--refresh` interval and warns about conflicts. Timetable connections stay read-only.
+
+In offline HTML, **Save plan** stores all targets in this browser’s localStorage, scoped by page path, carrier and tail prefix. Local file storage support varies by browser. Plans leave the schedule and database unchanged and stay on this device when you share the HTML. Copy the table before clearing site data.
+
 Open `index.html?lang=en#map`, `index.html?lang=en#random` or `index.html?lang=en#crew` to go straight to a view. Export search results as CSV or save a flight or a crew plan as an ICS calendar file. When the browser permits it, the current tab keeps plan settings and progress in `sessionStorage`.
 
 ## Use your own timetable

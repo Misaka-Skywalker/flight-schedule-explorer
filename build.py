@@ -15,6 +15,9 @@ else:
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = {
+    "__FLEET_SCRIPT__": "fleet.js",
+    "__FLEET_STYLE__": "fleet.css",
+    "__FLEET_PANEL__": "fleet.html",
     "__LANG_STYLE__": "language.css",
     "__LANG_SCRIPT__": "language.js",
     "__ATLAS_STYLE__": "atlas.css",

@@ -39,3 +39,7 @@
 !/ui/live.js
 !/tests/live.cjs
 !/tests/test_live.py
+!/ui/fleet.js
+!/ui/fleet.html
+!/ui/fleet.css
+!/fleet_plan.py

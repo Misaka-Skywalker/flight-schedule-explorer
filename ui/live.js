@@ -39,7 +39,7 @@ window.startLiveSchedule=async function(boot,fail){
   return true;
  }
  function idle(){
-  return !document.hidden&&!drawer.open&&!$('queryPage').hidden&&atlas.hidden&&
+  return !app.fleetDirty()&&!document.hidden&&!drawer.open&&!$('queryPage').hidden&&atlas.hidden&&
    !document.activeElement.matches('input,select,textarea,[contenteditable]')&&
    !document.querySelector('.search .pop:not([hidden])');
  }

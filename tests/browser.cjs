@@ -26,6 +26,25 @@ const {pathToFileURL}=require('node:url');
    }
   };
   await layout('search');
+  await page.click('[data-view=fleet]');
+  await layout('fleet');
+  const cells=page.locator('#fleetRows input');
+  await cells.first().fill('0');
+  await page.keyboard.press('Enter');
+  assert(await cells.nth(1).evaluate(el=>document.activeElement===el));
+  await page.keyboard.type('-1');
+  assert(await page.isDisabled('#fleetSave'));
+  await page.keyboard.press('Escape');
+  await cells.first().evaluate(el=>{
+   const clipboardData=new DataTransfer();
+   clipboardData.setData('text/plain','21\r\n8\r\n');
+   el.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}));
+  });
+  await page.click('#fleetSave');
+  await page.reload();
+  assert.equal(await cells.first().inputValue(),'21');
+  assert.equal(await cells.nth(1).inputValue(),'8');
+  await page.click('[data-view=search]');
   await page.fill('#query','101');
   await page.press('#query','Enter');
   await page.click('[data-flight="DM101"] button');

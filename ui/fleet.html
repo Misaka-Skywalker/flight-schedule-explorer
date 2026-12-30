@@ -1,0 +1,22 @@
+<main class="frame" id="fleetPage" hidden>
+ <div class="simHeading">
+  <h2>{{机队规划|Fleet plan}}</h2>
+  <button id="fleetUndo" disabled>{{撤销修改|Discard edits}}</button>
+  <button id="fleetSave" class="simPrimary" disabled>{{保存规划|Save plan}}</button>
+ </div>
+ <p>{{输入目标架数，或从 Excel 粘贴一列。回车换行，Esc 恢复当前格。规划独立保存，不影响排班。|Enter targets or paste one column from Excel. Enter moves down. Esc restores a cell. Plans are saved separately and leave the schedule unchanged.}}</p>
+ <section>
+  <div class="fleetTools">
+   <input type="search" id="fleetFilter" placeholder="{{搜索机型或代码|Filter by aircraft or code}}" aria-label="{{筛选机型|Filter aircraft}}">
+   <button id="fleetCopy">{{复制表格|Copy table}}</button>
+  </div>
+  <div id="fleetGrid" tabindex="-1">
+   <table aria-label="{{机队规划|Fleet plan}}">
+    <thead><tr><th>{{机型|Type}}</th><th>{{时刻表|Current}}</th><th>{{规划|Target}}</th><th>{{差额|Change}}</th></tr></thead>
+    <tbody id="fleetRows"></tbody>
+   </table>
+  </div>
+  <div class="fleetTools"><strong id="fleetTotals"></strong><span role="status" id="fleetStatus"></span></div>
+ </section>
+ <p>{{合计与复制按筛选结果计算，保存包含所有机型。|Totals and copying use visible rows. Saving includes all types.}}</p>
+</main>

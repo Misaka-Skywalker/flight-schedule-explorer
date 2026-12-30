@@ -277,7 +277,9 @@ function initSimulator(engine,details,closePop){
   $('queryPage').hidden=!search;
   document.querySelector('form.search').hidden=!search;
   document.querySelector('header').classList.toggle('simActive',!search);
-  $('simPage').hidden=search;
+  $('fleetPage').hidden=next!=='fleet';
+  $('simPage').hidden=search||next==='fleet';
+  if(next==='fleet'){document.querySelector('.skip').href='#fleetGrid';return}
   document.querySelector('.skip').href=search?'#results':'#simResult';
   if(search){window.dispatchEvent(new Event('resize'));return}
   if(!started){setLive(true);$('crewDate').value=iso(today());restoreCrew();started=true}
@@ -297,7 +299,7 @@ function initSimulator(engine,details,closePop){
  function route(){
   const hash=location.hash.slice(1);
   if(hash==='simResult')return;
-  openView(hash==='random'||hash==='crew'?hash:'search');
+  openView(['random','crew','fleet'].includes(hash)?hash:'search');
  }
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>switchTo(b.dataset.view);
  window.addEventListener('hashchange',route);

@@ -10,6 +10,7 @@ from unittest.mock import ANY, MagicMock, Mock, patch
 
 import demo
 import live
+import fleet_plan
 import remote_db
 import schedule_db
 from schedule_feed import ScheduleFeed
@@ -24,6 +25,30 @@ def request(feed, previous=None):
 
 
 class LiveTests(unittest.TestCase):
+    def test_plan_tracks_source_without_writing_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source.sqlite"
+            plans = Path(tmp) / "plans.sqlite"
+            schedule_db.create_database(source, demo.make_data())
+            feed = live.make_feed(source)
+            before = source.read_bytes()
+            initial = fleet_plan.snapshot(feed, plans)
+            for invalid in [-1, True, 1.2, 1000000]:
+                with self.assertRaises(ValueError):
+                    fleet_plan.snapshot(feed, plans, dict(initial, targets={**initial["targets"], "32N": invalid}))
+            initial["targets"]["32N"] = 0
+            saved = fleet_plan.snapshot(feed, plans, initial)
+            self.assertEqual(source.read_bytes(), before)
+            with self.assertRaises(fleet_plan.Conflict):
+                fleet_plan.snapshot(feed, plans, initial)
+            with closing(sqlite3.connect(source)) as db, db:
+                db.execute("INSERT INTO airframes SELECT max(aircraft_id)+1,'DM-EXTRA','32N' FROM airframes")
+            updated = fleet_plan.snapshot(feed, plans)
+            self.assertEqual(updated["active"]["32N"], initial["active"]["32N"] + 1)
+            self.assertEqual(updated["targets"]["32N"], 0)
+            with self.assertRaises(fleet_plan.Conflict):
+                fleet_plan.snapshot(feed, plans, saved)
+
     def test_sqlite_wal_and_atomic_replacement(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "timetable.sqlite"
