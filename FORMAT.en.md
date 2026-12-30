@@ -120,3 +120,7 @@ Registrations in `stations` and `providers` must match the registration format a
 - `calendar.geography.bases` lists base airport codes. `calendar.geography.land` contains polygons, each an ordered array of coordinate pairs along its boundary. Use `[]` for a map with just the grid and routes.
 - If no airports move during the season, use `[]` for `calendar.sites` and `{}` for `calendar.geography.sites`.
 - The optional `calendar.highAirports` array lists three-letter codes for high-altitude airports that the two-pilot crew planner should exclude. It defaults to an empty list. The planner does not infer airport elevation.
+
+### Optional three-pilot simulation duties
+
+Each entry in `calendar.relayCrew` contains the Beijing departure date, aircraft ID, path label, crew size 3 and four consecutive flight numbers separated by spaces. For example, `["2030-01-02","DM-01","AAA–BBB–CCC–BBB–AAA",3,"DM1 DM2 DM3 DM4"]`. Supply only preselected candidates. Matching duties enter the random pool subject to the actual daily assignment, filters and duty checks. The result and calendar identify three-pilot duties. Omitting the field keeps two-pilot behavior. This is a simulator, not a duty approval system.

@@ -106,6 +106,16 @@ def check(data):
                 raise ValueError(f"Invalid or duplicate assignment: {index}, {day}")
             assigned.add((index, day))
             owner[index, day] = tail
+    for record in calendar.get("relayCrew", []):
+        if not isinstance(record, list) or len(record) != 5:
+            raise ValueError("Expected a dated crew record")
+        when, tail, path, pilots, sequence = record
+        if (not all(isinstance(v, str) for v in (when, tail, path, sequence))
+                or date.fromisoformat(when).isoformat() != when or tail not in lengths
+                or type(pilots) is not int or pilots != 3
+                or len(sequence.split(" ")) != 4
+                or not set(sequence.split(" ")).issubset(seen)):
+            raise ValueError("Invalid three-pilot rotation")
     splits = set()
     last = {}
     for index, day, tail, position, minimum, gap in calendar.get("splitReturns", []):

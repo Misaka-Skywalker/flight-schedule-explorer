@@ -54,8 +54,7 @@ header.simActive .frame.head{padding-bottom:0}
 .drawTicket{margin-top:20px;padding:22px 26px 16px;background:linear-gradient(110deg,#f2f8fa,#effaf7);border:1px solid #d8e9e9;border-radius:10px}
 .drawTicket .simHead b{font-size:17px;letter-spacing:.02em;color:var(--teal)}
 .drawRoute{padding:26px 0}
-.simEndpoint{min-width:0;display:flex;flex-direction:column;flex:1 1 38%;line-height:1.35;align-self:flex-start}
-.simEndpoint:last-child{text-align:right}
+.simEndpoint{min-width:0;display:flex;flex-direction:column;flex:1 1 38%;line-height:1.35;align-self:flex-start;text-align:center}
 .simEndpoint strong{font-size:clamp(28px,3.3vw,44px);line-height:1.2;letter-spacing:.02em}
 .simEndpoint span{font-size:16px;margin:3px 0;color:var(--mid)}
 .simEndpoint b{font-size:24px;font-weight:590;margin-top:10px}
@@ -84,9 +83,9 @@ header.simActive .frame.head{padding-bottom:0}
 .crewEvent svg{color:var(--teal);width:17px;height:17px}
 .crewLeg{display:flex;align-items:center;gap:10px;padding-block:3px}
 .crewLeg button{flex:1;display:grid;grid-template-columns:90px minmax(0,1fr) 28px minmax(0,1fr) 16px;gap:8px;
- text-align:left;white-space:normal;color:var(--mid);font-size:13px;padding:9px 10px;background:#f4f9fa;border-radius:7px;align-items:center}
+ text-align:center;white-space:normal;color:var(--mid);font-size:13px;padding:9px 10px;background:#f4f9fa;border-radius:7px;align-items:center}
 .crewLeg button:hover{background:var(--mint)}
-.crewLeg svg{color:var(--teal);width:16px}
+.crewLeg svg{color:var(--teal);width:16px;justify-self:center}
 .crewLeg input:checked+button{background:var(--mint)}
 .crewNumber{font-size:15px;color:var(--teal);font-weight:630}
 .crewNumber small{display:block;color:var(--muted);font-size:12px;font-weight:450}
@@ -145,7 +144,7 @@ header.simActive .frame.head{padding-bottom:0}
 }
 @media(max-width:500px){
  .crewLeg button{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 12px;padding:8px}
- .crewNumber{grid-column:1/4;display:flex;align-items:center;gap:10px}
+ .crewNumber{grid-column:1/4;display:flex;align-items:center;justify-content:center;gap:10px}
  .crewLeg button svg:last-child{grid-area:1/4}
  .crewPoint,.crewPoint small{font-size:12px}
  .crewPoint b{font-size:15px}

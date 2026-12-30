@@ -1078,6 +1078,7 @@ function boot(){
   languageState.sim=null;
  }
  const engine=indexFlights(data);
+ engine.relayCrew=data.calendar.relayCrew||[];
  const {flights,byFlight,station,place,pretty,dateLabel,iso,weekday,dayDate,indexOfDate,first,last,suggestions,actual,airportName,localDate,
   selected,available,stopInfo,clockSummary,csvContent,timesFor,sector,paired,rotationRows,flightNeighbor}=engine;
  $('seasonRange').textContent=iso(first)+' – '+iso(last);

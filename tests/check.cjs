@@ -66,3 +66,25 @@ for (let d=day;d<day+7;d++) {
   }
 }
 console.log('Search, rotations, draws and crew rules passed');
+
+// An optional four-leg crew can be drawn only on its own date and aircraft.
+{
+ const airports=['AAA','BBB','CCC','BBB','AAA'];
+ let start=440;
+ const four=[180,100,100,180].map((minutes,i)=>{
+   const dep=start;start+=minutes+60;
+   return {from:airports[i],to:airports[i+1],minutes,dep,arr:dep+minutes,
+     tail:'DM-01',flight:'DM'+(i+1),ac:'X',scope:'domestic'};
+ });
+ const mock={legs:()=>four,matches:(l,o)=>!o.from||o.from===l.from};
+ const rec=[['2030-01-02','DM-01','AAA–BBB–CCC–BBB–AAA',3,'DM1 DM2 DM3 DM4']];
+ const ext=makeCrew(mock,[],rec,()=>rec[0][0]);
+ assert.equal(makeCrew(mock).plans(0,{count:4}).length,0);
+ assert.equal(ext.plans(0,{count:4})[0].pilots,3);
+ assert.equal(ext.plans(0,{}).some(r=>r.pilots===3),true);
+ assert.equal(ext.plans(0,{count:4,from:'BBB'}).length,0);
+ assert.equal(ext.plans(0,{count:4,latest:1120}).length,0);
+ assert.equal(ext.plans(0,{count:4,history:{monthFlight:5600}}).length,0);
+ assert.equal(makeCrew(mock,[],rec,()=> '2030-01-03').plans(0,{count:4}).length,0);
+ assert.equal(makeCrew(mock,['CCC'],rec,()=>rec[0][0]).plans(0,{count:4}).length,0);
+}

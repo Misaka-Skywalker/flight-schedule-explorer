@@ -2,7 +2,7 @@
 // the user's selected time zone and opens by the flight's local departure day.
 function initSimulator(engine,details,closePop){
  const {station,place,iso,dayDate,indexOfDate,dateLabel}=engine;
- const sim=createSimFlights(engine),crew=createSimCrew(sim,engine.highAirports);
+ const sim=createSimFlights(engine),crew=createSimCrew(sim,engine.highAirports,engine.relayCrew||[],iso);
  const floorDay=t=>Math.floor(t/1440);
  const hm=t=>{
   const m=t-1440*floorDay(t);
@@ -156,6 +156,7 @@ function initSimulator(engine,details,closePop){
   const fdp=tr('飞行值勤累计　7 日 ','Flight duty · 7 days ')+duration(h.weekDuty+duty)+
    tr(' / 60小时　本月 ',' / 60h · Month ')+duration(h.monthDuty+duty)+tr(' / 210小时',' / 210h');
   return '<div class="simHead"><h3>'+iso(first.day)+' · '+legCount(legs.length)+'</h3><span>'+esc(model(first.ac))+' · '+esc(first.tail)+'</span></div>'+
+   (plan.pilots===3?'<p class="simTotals">'+tr('三人制 · 模拟任务，须核对替换资格、机上休息设施及着陆前休息。','Three pilots · simulated duty, subject to relief qualifications and on-board rest checks.')+'</p>':'')+
    '<div class="simMeters">'+meter(tr('计划飞行','Flight time'),flight,limits.flight)+meter(tr('飞行值勤期','Flight duty'),duty,limits.duty)+'</div>'+
    '<div class="crewTrack">'+event(report,station(first.from)+tr('报到 · 航前准备 60 分钟',' · Report (60 min preflight)'))+rows+
    event(release,station(last.to)+tr('签退 · '+hm(end)+' 关车，航后讲评 30 分钟',' · Release ('+hm(end)+' shutdown · 30 min debrief)'))+'</div>'+
@@ -175,7 +176,7 @@ function initSimulator(engine,details,closePop){
   const created=stamp(new Date());
   function event(start,stop,id,title){
    lines.push('BEGIN:VEVENT','UID:'+id+'-'+utc(start)+'@schedule.example','DTSTAMP:'+created,
-    'DTSTART:'+utc(start),'DTEND:'+utc(stop),'SUMMARY:'+tr('模拟飞行 ','Flight sim ')+title,'END:VEVENT');
+    'DTSTART:'+utc(start),'DTEND:'+utc(stop),'SUMMARY:'+tr('模拟飞行 ','Flight sim ')+(row.pilots===3?tr('三人制 · ','Three pilots · '):'')+title,'END:VEVENT');
   }
   if(view==='crew')event(row.report,legs[0].dep,'brief-'+legs[0].flight,legs[0].from+tr(' 航前报到',' · Report for duty'));
   for(const leg of legs)event(leg.dep,leg.arr,leg.flight+'-'+leg.seq,leg.flight+' '+leg.from+' → '+leg.to+' '+leg.tail);

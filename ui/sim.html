@@ -59,7 +59,7 @@
    <button id="crewAnchor" type="button" hidden></button>
    <details id="crewHistory">
     <summary>{{既往值勤与休息|Duty and rest history}}</summary>
-    <p>{{默认已充分休息、既往累计为零；可按双人中较高累计值与较短休息时间填写（支持小数）。|Defaults assume a rested crew with zero prior hours. Enter the higher cumulative total and shorter rest period of the two pilots (decimals allowed).}}</p>
+    <p>{{默认已充分休息、既往累计为零；按全组最高累计值与最短休息时间填写（支持小数）。|Defaults assume a rested crew with zero prior hours. Enter the higher cumulative total and shorter rest period of all pilots (decimals allowed).}}</p>
     <div class="simGroup">
      <label>{{前 6 日值勤（时）|Prior 6-day duty (h)}}<input id="weekDuty" type="number" min="0" step="any" value="0" required></label>
      <label>{{本月值勤（时）|Monthly duty (h)}}<input id="monthDuty" type="number" min="0" step="any" value="0" required></label>
@@ -78,7 +78,7 @@
    <div id="simResult" tabindex="-1"></div>
    <div id="simMessage" class="sr" role="status" aria-live="polite"></div>
    <div id="simRules" hidden>
-    <p>{{按非扩编双驾驶机组编排，起飞前 60 分钟报到、末段关车后 30 分钟签退，不计意外延长与休息抵扣。|Unaugmented two-pilot crew: report 60 min before departure, release 30 min after final shutdown; no duty extensions or rest credits.}}</p>
+    <p>{{默认双人制，部分四段任务采用三人制并单独标明。起飞前 60 分钟报到、末段关车后 30 分钟签退，不计意外延长与休息抵扣。|Two pilots by default. Selected four-leg duties are marked as three-pilot crews. report 60 min before departure, release 30 min after final shutdown; no duty extensions or rest credits.}}</p>
     <details>
      <summary>{{排班规则与计算口径|Roster rules and calculations}}</summary>
      <p>{{串联同一架飞机的连续计划航段，经停航班分段计段，单次过站上限 180 分钟。|Chains consecutive scheduled legs on one aircraft (multi-stop flights split by sector), with turnarounds capped at 180 min.}}</p>

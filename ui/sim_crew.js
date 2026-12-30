@@ -1,7 +1,7 @@
-// Simulated unaugmented flight crew. All clocks are absolute Beijing minutes.
+// Simulated flight crew with optional designated three-pilot rotations. All clocks are absolute Beijing minutes.
 // CCAR-121 (2024), §§121.481, 121.483 table A, 121.485 table B, 121.487.
 // https://xxgk.mot.gov.cn/gz/202404/t20240416_4128400.html
-function createSimCrew(sim,excluded=[]){
+function createSimCrew(sim,excluded=[],relayCrew=[],iso=null){
  const dayMinutes=1440;
  // Airports requiring additional flight crew must be supplied by the data provider.
  const highAirports=new Set(excluded);
@@ -55,6 +55,25 @@ function createSimCrew(sim,excluded=[]){
      if(n<(count||2)||(roundTrip&&leg.to!==first.from))continue;
      results.push({legs:row.slice(i,j+1),report,end,release,flight,duty,limits:cap});
     }
+   }
+  }
+  // Enumerate only approved simulation candidates, never a general relaxation.
+  if(iso&&(!count||count===4)){
+   for(const [date,tail,,pilots,sequence] of relayCrew){
+    if(pilots!==3||date!==iso(day))continue;
+    const row=byTail.get(tail)||[],i=row.findIndex(l=>l.flight===sequence.split(' ')[0]);
+    if(i<0)continue;
+    const legs=row.slice(i,i+4),first=legs[0],last=legs[3];
+    if(!last||legs.map(l=>l.flight).join(' ')!==sequence||!sim.matches(first,{from})||
+       (roundTrip&&last.to!==first.from)||legs.some((l,j)=>!sim.matches(l,allLegs)||l.ac!==first.ac||
+         highAirports.has(l.from)||highAirports.has(l.to)||(j&&(legs[j-1].to!==l.from||
+         l.dep<legs[j-1].arr||l.dep-legs[j-1].arr>maxTurn))))continue;
+    const report=first.dep-briefing,end=last.arr,release=end+debrief,duty=end-report;
+    const flight=legs.reduce((s,l)=>s+l.minutes,0);
+    if(report<start+earliest||release>until||flight>Math.min(630,remainingFlight)||
+       duty>Math.min(930,remainingDuty)||last.minutes<180||last.dep<report+duty/2)continue;
+    if(results.some(p=>p.report===report&&p.end===end&&p.legs[0].tail===tail))continue;
+    results.push({legs,report,end,release,flight,duty,pilots,limits:{flight:630,duty:930}});
    }
   }
   return results;
