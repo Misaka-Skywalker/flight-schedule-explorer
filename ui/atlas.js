@@ -102,6 +102,7 @@ function mapPainter(geo,station,choose){
  const controls=surface.querySelector('.mapControls'),key=surface.querySelector('.mapKey'),source=surface.querySelector('.mapSource');
  const land=outline(geo.land),bases=new Set(geo.bases);
  const colors={international:'#054597',domestic:'#00877f'};
+ let manualView=false;
  let w=0,h=0,x=110,y=-30,k=3,home=null,focus='',over='',queued=false;
  let nodes=[],edges=[],dots=[],lines=[],labelBoxes=[],reserved=[],anchor=null,nearby=[];
  const near=(lon,lat)=>[(wrap(lon,x)-x)*k+w/2,(lat-y)*k+h/2];
@@ -116,6 +117,7 @@ function mapPainter(geo,station,choose){
   const visible=new Set(nodes.map(n=>n.code));
   nearby=Object.entries(centres).filter(([code])=>!visible.has(code)).map(([code,loc])=>[code,...project(loc)]);
   focus=selected;over='';$('mapTip').hidden=true;
+  manualView=false;
   home=bounds(edges.flatMap(e=>e.arc));
   fit();
  }
@@ -124,7 +126,8 @@ function mapPainter(geo,station,choose){
   queued=true;
   requestAnimationFrame(()=>{queued=false;if(w&&h&&home)paint()});
  }
- function fit(){
+ function fit(resizing=false){
+  const keepView=resizing===true&&w&&h&&w===surface.clientWidth&&manualView;
   if(!home)return;
   w=surface.clientWidth;h=surface.clientHeight;
   if(!w||!h)return;
@@ -136,13 +139,16 @@ function mapPainter(geo,station,choose){
   // Keep endpoints and labels clear of the controls, including the horizontal toolbar on short screens.
   reserved=[controls,key,source].filter(el=>el.offsetWidth).map(el=>
    [el.offsetLeft,el.offsetTop,el.offsetLeft+el.offsetWidth,el.offsetTop+el.offsetHeight]);
+  if(keepView){paint();return}
+  manualView=false;
   const horizontal=controls.offsetWidth>controls.offsetHeight;
   const top=horizontal?controls.offsetTop+controls.offsetHeight+16:36;
   const bottom=key.offsetWidth?h-key.offsetTop+12:28;
   const left=38,right=horizontal?38:w-controls.offsetLeft+12;
   k=Math.min(65,Math.max(w/365,Math.min((w-left-right)/Math.max(home.width,0.8),(h-top-bottom)/Math.max(home.height,0.6))));
   x=home.x+(right-left)/(2*k);y=home.y+(bottom-top)/(2*k);
-  requestDraw();
+  // Resizing clears the bitmap. Finish drawing before the browser composites it.
+  paint();
  }
  function background(){
   ctx.clearRect(0,0,w,h);
@@ -221,9 +227,14 @@ function mapPainter(geo,station,choose){
   ctx.font=(important?'650 ':'500 ')+size+'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
   const width=ctx.measureText(title).width;
   const margin=edges.length>300&&k<6?22:9;
-  for(const [ax,ay] of [[px+8,py-4],[px-8-width,py-4],[px-width/2,py+16],[px-width/2,py-16]]){
+  // During a pan keep each label on the same side of its airport.
+  const positions=[[px+8,py-4],[px-8-width,py-4],[px-width/2,py+16],[px-width/2,py-16]];
+  const pinned=anchor?.moved&&node.labelSide!=null;
+  for(const side of pinned?[node.labelSide]:positions.keys()){
+   const [ax,ay]=positions[side];
    if(ax<3||ax+width>w-4||ay<10||ay>h-14)continue;
    if(labelBoxes.some(([l,t,r,b])=>ax+width+margin>l&&ax-margin<r&&ay+14>t&&ay-14<b))continue;
+   node.labelSide=side;
    ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.textBaseline='middle';ctx.strokeStyle='#fffffff5';
    ctx.strokeText(title,ax,ay);ctx.fillStyle=important?'#004963':'#263e50';ctx.fillText(title,ax,ay);
    labelBoxes.push([ax,ay-8,ax+width,ay+8]);return;
@@ -298,7 +309,7 @@ function mapPainter(geo,station,choose){
   tip.style.left=clamp(px+12,6,w-tip.offsetWidth-6)+'px';
   tip.style.top=clamp(py-tip.offsetHeight-10,5,h-tip.offsetHeight-5)+'px';
  }
- function move(dx,dy){x=wrap(x-dx/k,115);y=clamp(y-dy/k,-163,150);requestDraw()}
+ function move(dx,dy){manualView=true;x=wrap(x-dx/k,115);y=clamp(y-dy/k,-163,150);requestDraw()}
  function zoom(r,px=w/2,py=h/2){
   const next=clamp(k*r,w/365,170);
   x+=(px-w/2)*(1/k-1/next);y+=(py-h/2)*(1/k-1/next);k=next;move(0,0);
@@ -326,7 +337,7 @@ function mapPainter(geo,station,choose){
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(!pointers.delete(e.pointerId))return;
   if(pointers.size){anchor.moved=true;anchor.last=gesture();return}
-  const tap=!anchor.moved&&e.type==='pointerup';anchor=null;hover(null);
+  const tap=!anchor.moved&&e.type==='pointerup';anchor=null;hover(null);if(!tap)requestDraw();
   if(tap){const hit=target(...coords(e),e.pointerType==='touch'?15:9);if(hit)choose(hit.code||hit.key,false,!hit.code)}
  };
  canvas.onpointerleave=()=>{if(!anchor)hover(null)};
@@ -339,7 +350,7 @@ function mapPainter(geo,station,choose){
   if(Object.hasOwn(commands,e.key)){e.preventDefault();commands[e.key]()}
  };
  $('mapZoomIn').onclick=()=>zoom(1.55);$('mapZoomOut').onclick=()=>zoom(1/1.55);$('mapFit').onclick=fit;
- new ResizeObserver(()=>{if(surface.clientWidth)fit()}).observe(surface);
+ new ResizeObserver(()=>{if(surface.clientWidth&&(surface.clientWidth!==w||surface.clientHeight!==h))fit(true)}).observe(surface);
  return {set,highlight,fit};
 }
 
