@@ -32,6 +32,22 @@ function initSimulator(engine,details,closePop){
  }
  const airports=[...new Set(engine.flights.flatMap(f=>f.path))];
  $('simAirports').innerHTML=airports.sort((a,b)=>byText.compare(station(a),station(b))).map(c=>option(c,station(c))).join('');
+ // A touch browser owns the picker. Draw its value separately so iOS
+ // cannot expand the grid track or align the native date text at the top.
+ const clockFields=['drawDate','drawTime','crewDate','crewStart','crewStop'].map(id=>{
+  const input=$(id),box=document.createElement('span'),value=document.createElement('span');
+  box.className='simClock';value.className='simClockValue';value.setAttribute('aria-hidden','true');
+  input.before(box);box.append(input,value);
+  const sync=()=>{
+   const v=input.value;
+   value.textContent=!v?'—':input.type==='date'?tr(v.replace(/^(\d+)-(\d+)-(\d+)$/,'$1年$2月$3日'),v):v;
+  };
+  input.addEventListener('change',sync);
+  input.addEventListener('input',sync);
+  sync();return sync;
+ });
+ function syncClocks(){for(const sync of clockFields)sync()}
+ window.addEventListener('pageshow',syncClocks);
  const setLive=value=>{
   live=value;
   $('liveTime').setAttribute('aria-pressed',value);
@@ -188,6 +204,7 @@ function initSimulator(engine,details,closePop){
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
  }
  function render(record){
+  syncClocks();
   const selected=record.selected;
   $(record.button).querySelector('span').textContent=selected?record.again:record.action;
   panel.innerHTML=selected?(view==='random'?drawResult(selected,record):crewResult(selected,record)):empty(record);
